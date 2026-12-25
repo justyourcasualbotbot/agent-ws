@@ -153,3 +153,13 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - `.golangci.yml`: added `workspace-isolation`; `system-types-leaf` is now strict.
 - **Gates / Checks:** under `memguard --need 4G`: `lint_go.sh`, `build_go.sh`, `test_go.sh` PASS.
 - **Artifacts:** `tmp/handoff/1.2.1.md` (uncommitted)
+
+---
+## [2026-12-26] Task 1.2.2 — Standalone `plan` & `sync` Systems
+- **Actor:** Task Sub-Agent (`1.2.2`, `claude-sonnet-5-6`)
+- **Outcome:** PASS
+- **Summary:**
+  - Added `plan` (ATX sections, stable task anchors, idempotent `CheckPlanTask`) and `sync` (locked `seq` JSONL appends, per-agent `cursors.json`).
+  - `.golangci.yml`: added `plan-isolation` and `sync-isolation`; negative probes rejected by both.
+- **Gates / Checks:** under `memguard --need 4G`: `lint_go.sh`, `build_go.sh`, `test_go.sh` PASS; `-count=5` on `plan`/`sync` PASS (93.1% / 88.6%).
+- **Artifacts:** `tmp/handoff/1.2.2.md` (uncommitted)

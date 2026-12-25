@@ -57,6 +57,54 @@ linters:
               desc: "workspace may import only the types package of a sibling system"
             - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/vars
               desc: "workspace may import only the types package of a sibling system"
+        plan-isolation:
+          list-mode: lax
+          files:
+            - "**/internal/userapi/internal/systems/plan/**"
+          allow:
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/workspace/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/sync/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/transport/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/studio/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/vars/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/system
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/bus
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/fsutil
+          deny:
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/workspace
+              desc: "plan may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/sync
+              desc: "plan may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/transport
+              desc: "plan may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/studio
+              desc: "plan may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/vars
+              desc: "plan may import only the types package of a sibling system"
+        sync-isolation:
+          list-mode: lax
+          files:
+            - "**/internal/userapi/internal/systems/sync/**"
+          allow:
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/workspace/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/plan/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/transport/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/studio/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/vars/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/system
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/bus
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/fsutil
+          deny:
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/workspace
+              desc: "sync may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/plan
+              desc: "sync may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/transport
+              desc: "sync may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/studio
+              desc: "sync may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/vars
+              desc: "sync may import only the types package of a sibling system"
         system-types-leaf:
           list-mode: strict
           files:
