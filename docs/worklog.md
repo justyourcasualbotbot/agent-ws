@@ -130,3 +130,16 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - Fixed A1-A3 and D1, D5-D8: scanned counts and `<org>/<name>` + `matched=` output, `(org, name)` keying, golden `--json` fixtures, language-word and plural handling, test gaps, README and guide.
 - **Gates / Checks:** under `memguard`: `lint_go.sh`, `build_go.sh`, `test_go.sh` PASS; live smoke PASS.
 - **Artifacts:** `tmp/handoff/1.1.2-fix.md` (uncommitted)
+
+---
+## [2026-12-26] Stage 1.1 — Gate 3.5, Independent Gate 4A (Neon + Opus) & Lead Gate 4B Sign-Off
+- **Actor:** Gate 3.5 Reviewer (`claude-opus-5-6`, `high`) / Gate 4A Testers (`gemini-4-neon`, `high` & `claude-opus-5-6`, `high`) / Main Agent / Lead
+- **Outcome:** SIGNED OFF (Stage 1.1 Closed)
+- **Summary:**
+  - Gate 3.5 (`local_fallback_review`, Opus 5.6 `high`) on `4de84c0..b9c2981` found `ACCEPT=3 (MAJOR=3), DEFER=8, REJECT=5, SPEC_GAP=1`; all 3 `ACCEPT` (`A1–A3`), `D1/D5–D8`, and `S1` were resolved in `f316b5a` & `ba75f95` (GitHub Actions CI `5176886` PASSED `2m43s`; post-fix Gates 1–3 PASS under `memguard --need 4G`).
+  - Gate 4A (`gemini-4-neon`, `high`) on `dev@ba75f95` returned `PASS` (0 findings, 10/10 live checks + cold-reader `docs/agent/ws-libcheck.md` & `README.md`, zero Gate 1–3 re-runs).
+  - Independent universal-lib review + Gate 4A (`claude-opus-5-6`, `high`) on `ws-error-go@v0.1.0` + `b9c2981..ba75f95` + `tests/stage_1_1_user_test.md` returned `PASS WITH MINOR NOTES` (`0 BLOCKER, 0 MAJOR, 11 MINOR`; `ws-error-go@v0.1.0` README example built and ran verbatim under `memguard`; 12/12 Gate 4A items PASS).
+  - Applied quick text cleanups `P1` (`docs/git_workflow.md:18`), `P2` (`docs/project_plan.md:94,122`), and `U1` (`docs/agent/ws-libcheck.md:78`).
+  - **Lead Decisions & Gate 4B Sign-Off (2026-12-26):** Keep Go `1.27.0` / `toolchain go1.27.5` pinned; adopt standard MIT `LICENSE` for `ws-error-go`; execute additive `ws-error-go` `v0.1.1` (`L1`, `L3`, `L4`, `L5`) now; Stage `1.1` Gate 4B **SIGNED OFF**.
+- **Gates / Checks:** Gates 1–3 PASS (`memguard --need 4G`); GitHub CI `5176886` PASS; Gate 3.5 CLOSED (Opus 5.6 `high`); Gate 4A PASS (Neon `high` + Opus 5.6 `high`); Gate 4B SIGNED OFF.
+- **Artifacts:** `tmp/handoff/gate3_5_stage_1_1_triage.md`, `tmp/handoff/gate4_stage_1_1.md`, `tmp/handoff/gate4_stage_1_1_opus.md`, commits `fe9d572`, `cd13fdb`, `b9c2981`, `f316b5a`, `ba75f95`

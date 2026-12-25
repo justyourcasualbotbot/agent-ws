@@ -75,7 +75,7 @@ Read each match before deciding. On `RemoteUnavailable`, fix `gh` access or re-r
 
 ```bash
 ws-libcheck --capability error --lang go              # exit 10: ws-error-go
-ws-libcheck --capability error --lang cpp23           # exit 10: ws-error, ws-error-cpp23
+ws-libcheck --capability error --lang cpp23           # exit 10: ws-config, ws-error, ws-error-cpp23
 ws-libcheck --capability "quantum flux" --lang go     # exit 0:  build_new
 ws-libcheck --capability error --lang cpp23 --offline # local clones only
 ws-libcheck --capability error --lang go --json

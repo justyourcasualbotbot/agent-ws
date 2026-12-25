@@ -15,7 +15,7 @@
 - **App Repository:** `justyourcasualbotbot/agent-ws` — repository root is the project root directly (no wrapper directory). Delivers `cmd/ws/` (`ws` daemon/CLI/embedded hub) and `cmd/ws-libcheck/` (pre-task universal-repo checker).
 - **Base Libraries (`ws-base-libs` org):**
   - **Reused:** `ws-base-libs/ws-error-typescript` (`v0.1.0`) consumed strictly via `ui/package.json` + `ui/pnpm-lock.yaml` (`PNPM_STORE_DIR=$WS_ROOT/ws-cache/pnpm`).
-  - **Planned (Stage 2.1):** `ws-base-libs/ws-error-go` (`v0.1.0`), developed and tested in a **standalone out-of-tree workshop directory outside `<project-root>/`**, promoted by the Version-Control Sub-Agent to `github.com/ws-base-libs/ws-error-go`, tagged `v0.1.0`, and consumed strictly via root `go.mod` + `go.sum` (`GOMODCACHE=$WS_ROOT/ws-cache/go/mod`).
+  - **Promoted (Stage 1.1):** `ws-base-libs/ws-error-go` (`v0.1.0` @ `c790881`), developed and tested in a **standalone out-of-tree workshop directory outside `<project-root>/`**, promoted by the Version-Control Sub-Agent to `github.com/ws-base-libs/ws-error-go`, tagged `v0.1.0`, and consumed strictly via root `go.mod` + `go.sum` (`GOMODCACHE=$WS_ROOT/ws-cache/go/mod`).
   - **Pre-creation rule:** Any future base library or extension requires running `ws-libcheck` (live `$WS_ROOT` + `gh repo list ws-base-libs`) and obtaining explicit lead sign-off first; extensions to existing `ws-base-libs` repos land via additive, backward-compatible PRs.
 - **Root Multi-Language Index:** Root `deps.json` holds `"native_manifests": { "go": "go.mod", "ui": "ui/package.json" }` with zero duplicated pins (`base_tech_spec.md` §3, §8).
 - **Transport & Auth:**
