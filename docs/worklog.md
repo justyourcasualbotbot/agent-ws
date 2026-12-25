@@ -103,3 +103,12 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - **Lead Gate 4B Sign-Off:** Lead explicitly signed off Stage `0.1` / Phase 0 on 2026-12-25 ("Looks good. You can sign it off and continue").
 - **Gates / Checks:** Gates 1–3 PASS (`memguard --need 4G`); GitHub CI `5175721` PASS; Gate 3.5 Skipped (Phase 0 scaffold); Gate 4A PASS (`dev@4316b92`); Gate 4B SIGNED OFF.
 - **Artifacts:** `tmp/handoff/gate4_stage_0_1.md`, `dev@4316b92`, Phase 0 `dev -> main` PR pending merge + `phase/0` tag
+
+---
+## [2026-12-25] Task 1.1.1b — Consume `ws-error-go@v0.1.0`
+- **Actor:** Task Sub-Agent (`1.1.1b`, `claude-sonnet-5-6`)
+- **Outcome:** PASS
+- **Summary:**
+  - Added `github.com/ws-base-libs/ws-error-go v0.1.0` (commit `c790881`, tag `b33eb0f`) to `go.mod`/`go.sum` with no `replace`; added `tests/wserror_consumer_test.go`. Completes Task `1.1.1`.
+- **Gates / Checks:** under `memguard`: `lint_go.sh`, `build_go.sh`, `test_go.sh -v -run TestWSError`, `test_go.sh` PASS.
+- **Artifacts:** `tmp/handoff/1.1.1.md` (uncommitted)
