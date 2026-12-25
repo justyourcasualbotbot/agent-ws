@@ -175,6 +175,37 @@ func TestPortmapWrapperClaimCollisionRelease(t *testing.T) {
 	}
 }
 
+func TestPortmapWrapperMissingToolExit3(t *testing.T) {
+	// An empty toolkit home plus a system-only PATH hides any installed portmap,
+	// so this runs the same way on developer hosts and in CI.
+	env := make([]string, 0, len(os.Environ())+2)
+	for _, entry := range os.Environ() {
+		if strings.HasPrefix(entry, "OPS_TOOLKIT_HOME=") || strings.HasPrefix(entry, "PATH=") {
+			continue
+		}
+		env = append(env, entry)
+	}
+	env = append(env, "OPS_TOOLKIT_HOME="+t.TempDir(), "PATH=/usr/bin:/bin")
+
+	cmd := exec.Command(filepath.Join("..", "scripts", "portmap.sh"), "list")
+	cmd.Env = env
+
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	err := cmd.Run()
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) {
+		t.Fatalf("portmap.sh list error = %v, want exit status 3 (stderr=%q)", err, stderr.String())
+	}
+	if code := exitErr.ExitCode(); code != 3 {
+		t.Fatalf("portmap.sh list exit = %d, want 3 (stderr=%q)", code, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "portmap: not installed") {
+		t.Fatalf("stderr missing actionable message; got %q", stderr.String())
+	}
+}
+
 func TestUIDistFSEmbedsIndexHTML(t *testing.T) {
 	indexBytes, err := fs.ReadFile(ui.DistFS, "dist/index.html")
 	if err != nil {

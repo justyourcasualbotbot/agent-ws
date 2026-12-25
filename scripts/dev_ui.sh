@@ -8,7 +8,6 @@ APP_NAME="agent-ws-dev-ui"
 PORT="${AGENT_WS_UI_PORT:-20001}"
 BIND="${AGENT_WS_UI_BIND:-127.0.0.1}"
 DAEMON_PORT="${AGENT_WS_DAEMON_PORT:-20000}"
-DAEMON_URL="${AGENT_WS_DAEMON_URL:-http://host.docker.internal:${DAEMON_PORT}}"
 
 UI_IMAGE="${AGENT_WS_UI_IMAGE:-agent-ws-ui:dev}"
 PNPM_STORE_HOST="${PNPM_STORE_DIR:-${WS_ROOT:-$HOME/ws}/ws-cache/pnpm}"
@@ -50,35 +49,43 @@ if ! docker image inspect "$UI_IMAGE" >/dev/null 2>&1; then
   docker build -f docker/ui.Dockerfile -t "$UI_IMAGE" .
 fi
 
-if [[ ! -f "$ROOT_DIR/ui/node_modules/.modules.yaml" ]]; then
-  docker run --rm \
-    --user "$(id -u):$(id -g)" \
-    -e PNPM_STORE_DIR=/pnpm-store \
-    -e PNPM_CONFIG_STORE_DIR=/pnpm-store \
-    -v "$ROOT_DIR:/workspace" \
-    -v "$PNPM_STORE_HOST:/pnpm-store" \
-    "$UI_IMAGE" \
-    pnpm install --frozen-lockfile
-fi
-
 DOCKER_ARGS=(
   run --rm --init
   --name "$CONTAINER_NAME"
   --user "$(id -u):$(id -g)"
-  --add-host=host.docker.internal:host-gateway
-  -p "${BIND}:${PORT}:20001"
-  -e PORT=20001
-  -e AGENT_WS_DAEMON_URL="$DAEMON_URL"
   -e PNPM_STORE_DIR=/pnpm-store
   -e PNPM_CONFIG_STORE_DIR=/pnpm-store
   -v "$ROOT_DIR:/workspace"
   -v "$PNPM_STORE_HOST:/pnpm-store"
 )
 
-if [[ -t 0 && -t 1 ]]; then
-  docker "${DOCKER_ARGS[@]}" -it "$UI_IMAGE" pnpm dev "$@"
+if [[ "$(uname -s)" == "Linux" ]]; then
+  # Host networking lets the container reach a loopback-bound daemon; Vite
+  # itself binds the host loopback address.
+  DOCKER_ARGS+=(
+    --network host
+    -e PORT="$PORT"
+    -e VITE_HOST="$BIND"
+    -e AGENT_WS_DAEMON_URL="${AGENT_WS_DAEMON_URL:-http://127.0.0.1:${DAEMON_PORT}}"
+  )
 else
-  docker "${DOCKER_ARGS[@]}" "$UI_IMAGE" pnpm dev "$@" &
+  # Docker Desktop: publish on the host bind address and reach the host daemon
+  # through host.docker.internal.
+  DOCKER_ARGS+=(
+    --add-host=host.docker.internal:host-gateway
+    -p "${BIND}:${PORT}:20001"
+    -e PORT=20001
+    -e VITE_HOST=0.0.0.0
+    -e AGENT_WS_DAEMON_URL="${AGENT_WS_DAEMON_URL:-http://host.docker.internal:${DAEMON_PORT}}"
+  )
+fi
+
+DEV_CMD=(sh -c 'pnpm install --frozen-lockfile && exec pnpm dev "$@"' sh "$@")
+
+if [[ -t 0 && -t 1 ]]; then
+  docker "${DOCKER_ARGS[@]}" -it "$UI_IMAGE" "${DEV_CMD[@]}"
+else
+  docker "${DOCKER_ARGS[@]}" "$UI_IMAGE" "${DEV_CMD[@]}" &
   CHILD_PID=$!
   wait "$CHILD_PID"
 fi

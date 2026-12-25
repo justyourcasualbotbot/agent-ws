@@ -11,6 +11,26 @@ This checklist validates Stage `0.1` developer onboarding, documentation clarity
 
 ---
 
+## Prerequisites & Setup
+
+Run from the repository root, in one shell:
+
+```bash
+# Confirm this is the project root.
+test -f go.mod && test -d scripts && echo "project root OK"
+
+# Defaults used by the project scripts.
+export WS_ROOT="${WS_ROOT:-$HOME/ws}"
+export PATH="$HOME/.local/bin:$PATH"
+
+# Precondition: binaries already built by the earlier automated gates.
+ls -l build/ws build/ws-libcheck
+```
+
+If either binary is missing, stop and report it; the earlier gates have not completed on this checkout.
+
+---
+
 ## 1. Cold-Reader Documentation Walkthrough
 
 - [ ] `[Gate 4A -> 4B]` Read `README.md` from start to finish as a brand-new contributor with no prior project context. Confirm the overview, prerequisites, quick start, reserved ports (`127.0.0.1:20000` and `127.0.0.1:20001`), canonical command table, and repository layout are clear and free of internal workflow jargon.

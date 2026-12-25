@@ -44,3 +44,21 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - Added `.github/workflows/ci.yml` (Fast Gate on every push/PR; Deep Gate `test_e2e.sh` on PR to `main` and `workflow_dispatch`), `tests/portmap_wrapper_test.go` (isolated `PORTMAP_HOME` claim/collision/release + `ui.DistFS` verification), `README.md`, `docs/dev/setup.md`, and `tests/stage_0_1_user_test.md` (cold-reader walkthrough & ergonomics checklist with zero Gate 1–3 redundancy).
 - **Gates / Checks:** Gate 1–2 PASS (`./scripts/lint.sh`, `./scripts/build.sh`, `./scripts/test.sh`, `./scripts/test_e2e.sh`, fresh-clone `ui/dist/` auto-build, `dev_go.sh`/`dev_ui.sh` portmap claim & release, zero root-owned files, zero hardcoded host paths).
 - **Artifacts:** `tmp/handoff/0.1.3.md`
+
+---
+## [2026-12-25] Stage 0.1 — Gates 1–3 Verification & Gate 3.5 Decision
+- **Actor:** Main Agent / Lead
+- **Outcome:** PASS (Gate 3.5 Skipped)
+- **Summary:**
+  - Verified all Stage `0.1` Gates 1–3 cleanly from committed `dev` (`c571be0`, pushed to `origin/dev`, `main..dev`: `98b077c..c571be0`).
+  - Gate 3.5 (`external-code-review`): Skipped (Phase 0 pure scaffold — lead selected `skip` at Pre-4A Pause; AI Studio thread tracker: none opened).
+- **Gates / Checks:** `./scripts/lint.sh` PASS; `./scripts/build.sh` PASS (`ui/dist/` ~70 kB gzipped); `./scripts/test.sh` PASS (Go `-race` + Vitest 2/2); `./scripts/test_e2e.sh` PASS (CLI `--version`, `ui.DistFS`, Playwright Chromium render).
+- **Artifacts:** `dev@c571be0`, `tests/stage_0_1_user_test.md`
+
+---
+## [2026-12-25] Task 0.1.3-fix — Stage 0.1 Opus Review Fixes
+- **Actor:** Task Sub-Agent (`0.1.3-fix`)
+- **Outcome:** PASS
+- **Summary:** Applied all 13 review findings: CI cache root outside checkout and pinned linter installer; depguard isolation/leaf rules; always-synced `pnpm install`; `go mod tidy -diff`; Phase 0 status docs; Linux host-network dev UI with loopback daemon; `dev_go.sh` signal handling; ui-kit Biome rules; `test_go.sh` argument detection; missing-portmap exit-3 test.
+- **Gates / Checks:** lint/build/test/e2e PASS; depguard, Biome, dev server signal/portmap probes PASS and removed. CI not yet run on GitHub; non-Linux dev UI branch untested.
+- **Artifacts:** `tmp/handoff/0.1.3-fix.md`

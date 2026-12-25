@@ -2,6 +2,8 @@
 
 `agent-ws` is a multi-project workspace orchestrator with a Go CLI and daemon (`ws`), a host environment checker (`ws-libcheck`), and an embedded React/TypeScript web dashboard.
 
+> **Current Status (Phase 0 Scaffold):** `ws` currently ships as a buildable CLI stub (`--help` / `--version`). `ui.DistFS` embeds `ui/dist/` (verified by tests), but nothing serves it yet. The live HTTP/SSE daemon, a listener behind the Vite proxy target on port `20000`, and the mounted embedded dashboard land in Phase 1 (Stages 1.3 and 1.5).
+
 ## Prerequisites
 
 - **Go `1.27.5`** (`go version`)
@@ -48,7 +50,7 @@ Verify the compiled binaries:
 | Go daemon / CLI dev entrypoint | `agent-ws-daemon` | `127.0.0.1:20000` | `./scripts/dev_go.sh` |
 | Vite web dashboard dev server | `agent-ws-dev-ui` | `127.0.0.1:20001` | `./scripts/dev_ui.sh` |
 
-The Vite dev server (`http://127.0.0.1:20001`) proxies `/p` (including WebSockets) and `/health` to the host daemon at `http://host.docker.internal:20000`. Both dev scripts claim their port on startup and release it automatically on exit (`Ctrl-C` / `SIGTERM`).
+The Vite dev server (`http://127.0.0.1:20001`) proxies `/p` (including WebSockets) and `/health` to the daemon on port `20000`. On Linux the dev container uses host networking and targets `http://127.0.0.1:20000`, so the daemon stays loopback-only; elsewhere (Docker Desktop) it targets `http://host.docker.internal:20000`. Until the Phase 1 daemon exists, proxied requests fail because nothing listens on `20000`, and `./scripts/dev_go.sh` runs the CLI stub, exits, and releases its claim. Both dev scripts claim their port on startup and release it automatically on exit (`Ctrl-C` / `SIGTERM`).
 
 ## Canonical Commands
 

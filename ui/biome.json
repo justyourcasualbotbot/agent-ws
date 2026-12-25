@@ -68,12 +68,29 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@/**", "!@/types", "!@/types/**"],
-                    "message": "Layer violation: ui-kit/ may only import internal modules from types/."
+                    "group": [
+                      "@/**",
+                      "!@/types",
+                      "!@/types/**",
+                      "!@/ui-kit",
+                      "!@/ui-kit/**"
+                    ],
+                    "message": "Layer violation: ui-kit/ may only import internal modules from types/ or ui-kit/."
                   },
                   {
-                    "group": ["../**", "!../types", "!../types/**"],
-                    "message": "Layer violation: ui-kit/ may only import internal modules from types/."
+                    "group": [
+                      "../**/client",
+                      "../**/client/**",
+                      "../**/state",
+                      "../**/state/**",
+                      "../**/views",
+                      "../**/views/**",
+                      "../**/shell",
+                      "../**/shell/**",
+                      "!../**/types",
+                      "!../**/types/**"
+                    ],
+                    "message": "Layer violation: ui-kit/ must not import from client/, state/, views/ or shell/."
                   }
                 ]
               }

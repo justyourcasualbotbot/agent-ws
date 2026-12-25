@@ -31,15 +31,13 @@ linters:
           deny:
             - pkg: github.com/justyourcasualbotbot/agent-ws/cmd
               desc: "internal systems must not import cmd packages"
-            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi
-              desc: "internal systems must not import internal/userapi or internal/userapi/internal/app"
             - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/app
               desc: "internal systems must not import internal/userapi/internal/app"
         system-types-leaf:
           list-mode: lax
           files:
-            - "**/internal/userapi/internal/systems/types/**/*.go"
-            - "**/internal/userapi/internal/systems/**/types/**/*.go"
+            - "**/internal/userapi/internal/systems/types/**"
+            - "**/internal/userapi/internal/systems/**/types/**"
           allow:
             - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/types
           deny:

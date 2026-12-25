@@ -10,7 +10,7 @@ fi
 
 mapfile -d '' go_files < <(
   find . \
-    \( -path './.git' -o -path './build' -o -path './tmp' -o -path './ui/node_modules' -o -path './ui/dist' -o -path './.agent-ws' \) -prune \
+    \( -path './.git' -o -path './build' -o -path './tmp' -o -path './ui/node_modules' -o -path './ui/dist' -o -path './.agent-ws' -o -path './.ws-cache-root' \) -prune \
     -o -type f -name '*.go' -print0
 )
 

@@ -2,6 +2,8 @@
 
 This guide walks through setting up a local workstation to build, lint, test, and run `agent-ws` from a fresh clone.
 
+> **Current Status (Phase 0 Scaffold):** `ws` currently ships as a buildable CLI stub (`--help` / `--version`). `ui.DistFS` embeds `ui/dist/` (verified by tests), but nothing serves it yet. The live HTTP/SSE daemon, a listener behind the Vite proxy target on port `20000`, and the mounted embedded dashboard land in Phase 1 (Stages 1.3 and 1.5).
+
 ## 1. Prerequisites
 
 Install and verify these tools on your host machine:
@@ -74,12 +76,12 @@ Note: Go commands (`./scripts/build_go.sh`, `./scripts/lint_go.sh`, `./scripts/t
 | Portmap App | Address | Purpose |
 |---|---|---|
 | `agent-ws-daemon` | `127.0.0.1:20000` | Go daemon HTTP API, SSE stream, and embedded web UI |
-| `agent-ws-dev-ui` | `127.0.0.1:20001` | Vite TypeScript dev server (proxies `/p` and `/health` to `http://host.docker.internal:20000`) |
+| `agent-ws-dev-ui` | `127.0.0.1:20001` | Vite TypeScript dev server (proxies `/p` and `/health` to port `20000`) |
 
-Start the backend and UI dev servers in separate terminals:
+Today only the UI dev server is long-running. `./scripts/dev_go.sh` builds and runs the `ws` CLI stub (into `build/ws-dev`), which prints its output and exits, releasing the `20000` claim. Once the Phase 1 daemon lands, the same command will keep serving on `127.0.0.1:20000`.
 
 ```bash
-# Terminal 1 — Go daemon/CLI dev runner (claims 127.0.0.1:20000)
+# Terminal 1 — CLI dev runner (claims 127.0.0.1:20000 while running; exits today)
 ./scripts/dev_go.sh
 
 # Terminal 2 — Vite UI dev server in Docker (claims 127.0.0.1:20001)
@@ -87,6 +89,13 @@ Start the backend and UI dev servers in separate terminals:
 ```
 
 Open `http://127.0.0.1:20001` in your browser while `./scripts/dev_ui.sh` is running. Pressing `Ctrl-C` stops the server and releases the `portmap` claim cleanly.
+
+How the dev container reaches the daemon depends on the host:
+
+- **Linux:** the container runs with `--network host`. Vite binds `127.0.0.1:20001` and proxies to `http://127.0.0.1:20000`, so the daemon never needs to listen off loopback.
+- **macOS / Docker Desktop:** the port is published on `127.0.0.1:20001` and the proxy targets `http://host.docker.internal:20000`.
+
+Set `AGENT_WS_DAEMON_URL` to point the proxy elsewhere. Until the Phase 1 daemon exists, `/p` and `/health` requests return a proxy error.
 
 ### Checking Port Reservations
 
@@ -117,4 +126,4 @@ You can override default ports if needed with `AGENT_WS_DAEMON_PORT` and `AGENT_
   Add `$HOME/.local/bin` to your shell profile (`export PATH="$HOME/.local/bin:$PATH"`). The Go scripts also check `$HOME/.local/bin` automatically when present.
 
 - **Rehydrating `ui/node_modules`**
-  If you remove `ui/node_modules`, any UI script (`./scripts/build_ui.sh`, `./scripts/lint_ui.sh`, `./scripts/test_ui.sh`, `./scripts/dev_ui.sh`) automatically runs `pnpm install --frozen-lockfile` inside `agent-ws-ui:dev` using the shared pnpm store.
+  Every UI script (`./scripts/build_ui.sh`, `./scripts/lint_ui.sh`, `./scripts/test_ui.sh`, `./scripts/format_ui.sh`, `./scripts/dev_ui.sh`) runs `pnpm install --frozen-lockfile` inside `agent-ws-ui:dev` using the shared pnpm store before its task, so lockfile changes and a removed `ui/node_modules` are synced automatically.

@@ -5,7 +5,8 @@ import { defineConfig } from "vite";
 
 const daemonTarget =
   process.env["AGENT_WS_DAEMON_URL"] ?? "http://host.docker.internal:20000";
-const devPort = Number(process.env["PORT"] ?? 20001);
+const devHost = process.env["VITE_HOST"] ?? "0.0.0.0";
+const devPort = Number(process.env["PORT"] ?? "20001");
 
 export default defineConfig({
   base: "./",
@@ -16,7 +17,7 @@ export default defineConfig({
     },
   },
   server: {
-    host: "0.0.0.0",
+    host: devHost,
     port: devPort,
     strictPort: true,
     proxy: {

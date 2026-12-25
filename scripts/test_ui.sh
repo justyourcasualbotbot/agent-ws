@@ -12,17 +12,6 @@ if ! docker image inspect "$UI_IMAGE" >/dev/null 2>&1; then
   docker build -f docker/ui.Dockerfile -t "$UI_IMAGE" .
 fi
 
-if [[ ! -f "$ROOT_DIR/ui/node_modules/.modules.yaml" ]]; then
-  docker run --rm \
-    --user "$(id -u):$(id -g)" \
-    -e PNPM_STORE_DIR=/pnpm-store \
-    -e PNPM_CONFIG_STORE_DIR=/pnpm-store \
-    -v "$ROOT_DIR:/workspace" \
-    -v "$PNPM_STORE_HOST:/pnpm-store" \
-    "$UI_IMAGE" \
-    pnpm install --frozen-lockfile
-fi
-
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   -e PNPM_STORE_DIR=/pnpm-store \
@@ -30,4 +19,4 @@ docker run --rm \
   -v "$ROOT_DIR:/workspace" \
   -v "$PNPM_STORE_HOST:/pnpm-store" \
   "$UI_IMAGE" \
-  pnpm test:unit "$@"
+  sh -c 'pnpm install --frozen-lockfile && exec pnpm test:unit "$@"' sh "$@"
