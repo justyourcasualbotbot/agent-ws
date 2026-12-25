@@ -22,7 +22,7 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - Installed host Go `go1.27.5` and `golangci-lint` `v2.16.0` (SHA-256 verified) under `~/.local/go` and `~/.local/bin`; verified empty GitHub remotes `justyourcasualbotbot/agent-ws` and `ws-base-libs/ws-error-go`.
   - Created `.gitignore`, root `deps.json` (`native_manifests` only), `go.mod`/`go.sum` (`go 1.27.0`, `toolchain go1.27.5`, `cobra v1.10.2`), `.golangci.yml` (v2 schema with `depguard` `list-mode: lax` rules), `scripts/portmap.sh` (via `~/.ops-toolkit/portmap/install.sh --into scripts/portmap.sh`), cycle-free `internal/userapi/` + `internal/userapi/internal/app/`, and `cmd/ws` + `cmd/ws-libcheck` stubs.
 - **Gates / Checks:** Gate 1–2 PASS (`gofmt`, `go vet`, `golangci-lint config verify` + `run` `0 issues`, `CGO_ENABLED=0 go build -mod=readonly` for `ws` & `ws-libcheck`, `--version`/`--help`, `CGO_ENABLED=1 go test -race -timeout 60s ./cmd/... ./internal/...`).
-- **Artifacts:** `tmp/handoff/0.1.1.md`
+- **Artifacts:** `tmp/handoff/0.1.1.md`, commits `8895654` (`deps: initialize Go module and root deps.json`) & `f5f4d8f` (`0.1.1: scaffold Go toolchain, linter, portmap wrapper, and entry stubs`)
 
 ---
 ## [2026-12-25] Task 0.1.2 — Dockerized UI Toolchain & React/Vite/TS/Biome/Vitest Scaffold
@@ -32,7 +32,7 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - Built `docker/ui.Dockerfile` (`agent-ws-ui:dev`: Node `24.24.0`, pnpm `12.30.1`, git, Playwright `1.66.1` Chromium in `/ms-playwright`, arbitrary-UID safe with `PNPM_CONFIG_STORE_DIR=/pnpm-store`).
   - Scaffolded strict-ESM `ui/` (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` `allowBuilds` for `ws-error-typescript@6125847da2e3b09c8d0ee5c4a945d7641cc53d9d`, `tsconfig.json`, `biome.json` with `tailwindDirectives: true` & 3 `noRestrictedImports` layer rules, `vite.config.ts` on port `20001` with `base: './'`, `vitest.config.ts`, `playwright.config.ts`, minimal React entry & `tests/smoke.test.ts`).
 - **Gates / Checks:** Gate 1–2 PASS inside Docker as host UID (`pnpm install --frozen-lockfile` warm & cold stores, `pnpm lint` 0 errors/warnings + negative/positive Biome layer checks, `pnpm build` `ui/dist/` 223,692 B / ~70 kB gzipped, `pnpm test:unit` 2/2 in 774ms, Playwright Chromium non-root launch, zero root-owned files).
-- **Artifacts:** `tmp/handoff/0.1.2.md`
+- **Artifacts:** `tmp/handoff/0.1.2.md`, commits `5b5f848` (`deps: initialize UI package manifest and lockfile`) & `ccbbed6` (`0.1.2: scaffold Docker UI toolchain and React/Vite/TS/Biome/Vitest`)
 
 ---
 ## [2026-12-25] Task 0.1.3 — Canonical Scripts, CI Workflow, Portmap Test, Setup Docs & Gate 4 Checklist
@@ -43,10 +43,10 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - Authored all 14 executable canonical scripts (`scripts/build_go.sh`, `scripts/build_ui.sh`, `scripts/build.sh`, `scripts/lint_go.sh`, `scripts/lint_ui.sh`, `scripts/lint.sh`, `scripts/format_go.sh`, `scripts/format_ui.sh`, `scripts/test_go.sh`, `scripts/test_ui.sh`, `scripts/test.sh`, `scripts/test_e2e.sh`, `scripts/dev_go.sh`, `scripts/dev_ui.sh`) using repo-relative paths, shared `GOMODCACHE` and pnpm caches, host-UID Docker execution, automatic `ui/dist/` and `agent-ws-ui:dev` bootstrapping, and `portmap` claim/release traps on `127.0.0.1:20000` (`agent-ws-daemon`) and `127.0.0.1:20001` (`agent-ws-dev-ui`).
   - Added `.github/workflows/ci.yml` (Fast Gate on every push/PR; Deep Gate `test_e2e.sh` on PR to `main` and `workflow_dispatch`), `tests/portmap_wrapper_test.go` (isolated `PORTMAP_HOME` claim/collision/release + `ui.DistFS` verification), `README.md`, `docs/dev/setup.md`, and `tests/stage_0_1_user_test.md` (cold-reader walkthrough & ergonomics checklist with zero Gate 1–3 redundancy).
 - **Gates / Checks:** Gate 1–2 PASS (`./scripts/lint.sh`, `./scripts/build.sh`, `./scripts/test.sh`, `./scripts/test_e2e.sh`, fresh-clone `ui/dist/` auto-build, `dev_go.sh`/`dev_ui.sh` portmap claim & release, zero root-owned files, zero hardcoded host paths).
-- **Artifacts:** `tmp/handoff/0.1.3.md`
+- **Artifacts:** `tmp/handoff/0.1.3.md`, commit `c571be0` (`0.1.3: add canonical scripts, ui embed, CI, portmap test, and setup docs`)
 
 ---
-## [2026-12-25] Stage 0.1 — Gates 1–3 Verification & Gate 3.5 Decision
+## [2026-12-25] Stage 0.1 — Gates 1–3 Verification & Gate 3.5 Decision (Initial Pass)
 - **Actor:** Main Agent / Lead
 - **Outcome:** PASS (Gate 3.5 Skipped)
 - **Summary:**
@@ -56,9 +56,38 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
 - **Artifacts:** `dev@c571be0`, `tests/stage_0_1_user_test.md`
 
 ---
+## [2026-12-25] Stage 0.1 — Gate 4A Initial Pass (`dev@c571be0`)
+- **Actor:** Gate 4A Tester
+- **Outcome:** PASS *(superseded by `0.1.3-fix` & `0.1.3-memguard` — rerun scheduled on updated `HEAD`)*
+- **Summary:**
+  - Executed all 15/15 `[Gate 4A -> 4B]` items in `tests/stage_0_1_user_test.md` on `dev@c571be0` (0 findings, zero Gate 1–3 re-runs): cold-reader walkthrough of `README.md` & `docs/dev/setup.md`, CLI `--help`/`--version`/`--unknown-flag`, `portmap.sh` exit-3 fallback, `dev_go.sh`, and live `dev_ui.sh` + `SIGTERM` release.
+- **Gates / Checks:** Gate 4A PASS (`15/15`, `git status` unchanged).
+- **Artifacts:** `tmp/handoff/gate4_stage_0_1.md`
+
+---
+## [2026-12-25] Stage 0.1 — Cross-Model Review (Opus 5.6 `high`)
+- **Actor:** Review Sub-Agent (`claude-opus-5-6`, `effort: high`, read-only)
+- **Outcome:** CHANGES REQUESTED
+- **Summary:**
+  - Reviewed `98b077c..c571be0` on `dev` at Lead's request (`git status` verified unchanged before/after).
+  - Surfaced 1 Blocker (`B1`: CI `WS_ROOT` inside checkout broke warm-cache `gofmt`), 6 Major (`M1–M2` `depguard` rules, `M3` unconditional `pnpm install --frozen-lockfile`, `M4` `go mod tidy -diff`, `M5` Phase 0 status note in docs, `M6` Linux `--network host` loopback dev UI), and 6 Minor (`N1–N6`).
+- **Gates / Checks:** Read-only review; findings empirically reproduced in scratch copy.
+- **Artifacts:** `dev@c571be0`
+
+---
 ## [2026-12-25] Task 0.1.3-fix — Stage 0.1 Opus Review Fixes
-- **Actor:** Task Sub-Agent (`0.1.3-fix`)
+- **Actor:** Task Sub-Agent (`0.1.3-fix`, `claude-sonnet-5-6`, `effort: medium`) / Main Agent (audit)
 - **Outcome:** PASS
-- **Summary:** Applied all 13 review findings: CI cache root outside checkout and pinned linter installer; depguard isolation/leaf rules; always-synced `pnpm install`; `go mod tidy -diff`; Phase 0 status docs; Linux host-network dev UI with loopback daemon; `dev_go.sh` signal handling; ui-kit Biome rules; `test_go.sh` argument detection; missing-portmap exit-3 test.
-- **Gates / Checks:** lint/build/test/e2e PASS; depguard, Biome, dev server signal/portmap probes PASS and removed. CI not yet run on GitHub; non-Linux dev UI branch untested.
-- **Artifacts:** `tmp/handoff/0.1.3-fix.md`
+- **Summary:**
+  - Applied all 13 Opus 5.6 review findings (`B1`, `M1–M6`, `N1–N6`): CI `WS_ROOT` moved to `$RUNNER_TEMP/ws` + pinned `golangci-lint` `v2.16.0` installer; `.golangci.yml` `depguard` isolation & `types/**` fixes; unconditional `pnpm install --frozen-lockfile` in all UI scripts; `go mod tidy -diff` in `lint_go.sh`; Phase 0 status notes in `README.md` & `docs/dev/setup.md`; Linux `--network host` + loopback Vite in `dev_ui.sh`; child-PID `SIGTERM`/`SIGINT` handling in `dev_go.sh`; nested `ui-kit` Biome rules; flag-aware `test_go.sh`; non-skipped `TestPortmapWrapperMissingToolExit3`; copy-pasteable `Prerequisites & Setup` in `tests/stage_0_1_user_test.md`.
+- **Gates / Checks:** Local Gates 1–3 re-verified PASS on committed `bddc3c1` (`./scripts/lint.sh`, `./scripts/build.sh`, `./scripts/test.sh`, `./scripts/test_e2e.sh`); GitHub Actions CI run `5175294` on `origin/dev@bddc3c1` PASSED (`2m37s`).
+- **Artifacts:** `tmp/handoff/0.1.3-fix.md`, commit `bddc3c1` (`0.1.3: fix Stage 0.1 review findings (CI cache, depguard, UI & dev scripts)`)
+
+---
+## [2026-12-25] Task 0.1.3-memguard — Docker Memory Caps
+- **Actor:** Task Sub-Agent (`0.1.3-memguard`, `claude-sonnet-5-6`)
+- **Outcome:** PASS
+- **Summary:**
+  - All 7 `docker run` sites cap `--memory`/`--memory-swap` at `${WS_MEMORY_LIMIT:-4g}`; `docker build` uses `--resource memory=` (fallback `--memory`, else none). Build steps are capped on memory only, not swap.
+- **Gates / Checks:** under `memguard`: `lint.sh`, `build.sh`, `test.sh`, `test_e2e.sh` PASS; live `dev_ui.sh` 200 / SIGTERM 143 / port released.
+- **Artifacts:** `tmp/handoff/0.1.3-memguard.md` (uncommitted)

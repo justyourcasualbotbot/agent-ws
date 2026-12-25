@@ -14,6 +14,7 @@ mkdir -p "$GOMODCACHE"
 UI_IMAGE="${AGENT_WS_UI_IMAGE:-agent-ws-ui:dev}"
 PNPM_STORE_HOST="${PNPM_STORE_DIR:-${WS_ROOT:-$HOME/ws}/ws-cache/pnpm}"
 mkdir -p "$PNPM_STORE_HOST"
+DOCKER_MEM_LIMIT="${WS_MEMORY_LIMIT:-4g}"
 
 # 1. Build UI and pure-Go binaries cleanly.
 "$ROOT_DIR/scripts/build.sh"
@@ -38,6 +39,7 @@ CGO_ENABLED=1 go test -race -timeout 60s -v -run '^TestUIDistFSEmbedsIndexHTML$'
 
 # 4. Confirm Playwright Chromium launches inside agent-ws-ui:dev and renders ui/dist/.
 docker run --rm \
+  --memory "$DOCKER_MEM_LIMIT" --memory-swap "$DOCKER_MEM_LIMIT" \
   --user "$(id -u):$(id -g)" \
   -e PNPM_STORE_DIR=/pnpm-store \
   -e PNPM_CONFIG_STORE_DIR=/pnpm-store \
