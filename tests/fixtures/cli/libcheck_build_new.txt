@@ -1,0 +1,2 @@
+VERDICT: build_new
+QUERY: keywords=flux,quantum lang=go scope=local+remote

@@ -112,3 +112,12 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - Added `github.com/ws-base-libs/ws-error-go v0.1.0` (commit `c790881`, tag `b33eb0f`) to `go.mod`/`go.sum` with no `replace`; added `tests/wserror_consumer_test.go`. Completes Task `1.1.1`.
 - **Gates / Checks:** under `memguard`: `lint_go.sh`, `build_go.sh`, `test_go.sh -v -run TestWSError`, `test_go.sh` PASS.
 - **Artifacts:** `tmp/handoff/1.1.1.md` (uncommitted)
+
+---
+## [2026-12-25] Task 1.1.2 — `ws-libcheck` CLI & Library Checker
+- **Actor:** Task Sub-Agent (`1.1.2`, `claude-sonnet-5-6`)
+- **Outcome:** PASS
+- **Summary:**
+  - Added `internal/userapi/internal/libcheck/`, the `userapi` facade, `cmd/ws-libcheck` flags and exit codes (`0`/`10`/`1`/`2`), golden CLI tests, `docs/agent/ws-libcheck.md` and `tests/stage_1_1_user_test.md`. Bare invocation now exits `2`.
+- **Gates / Checks:** under `memguard`: `lint_go.sh`, `build_go.sh`, `test_go.sh` PASS; live smoke `error/go` 10, `error/cpp23` 10, `quantum flux/go` 0.
+- **Artifacts:** `tmp/handoff/1.1.2.md` (uncommitted)
