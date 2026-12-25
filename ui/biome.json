@@ -1,0 +1,132 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": false
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!dist",
+      "!node_modules",
+      "!playwright-report",
+      "!test-results",
+      "!pnpm-lock.yaml"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "useLiteralKeys": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/views/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/client",
+                      "@/client/**",
+                      "**/client",
+                      "**/client/**"
+                    ],
+                    "message": "Layer violation: views/ must not import from client/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/ui-kit/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/**",
+                      "!@/types",
+                      "!@/types/**",
+                      "!@/ui-kit",
+                      "!@/ui-kit/**"
+                    ],
+                    "message": "Layer violation: ui-kit/ may only import internal modules from types/ or ui-kit/."
+                  },
+                  {
+                    "group": [
+                      "../**/client",
+                      "../**/client/**",
+                      "../**/state",
+                      "../**/state/**",
+                      "../**/views",
+                      "../**/views/**",
+                      "../**/shell",
+                      "../**/shell/**",
+                      "!../**/types",
+                      "!../**/types/**"
+                    ],
+                    "message": "Layer violation: ui-kit/ must not import from client/, state/, views/ or shell/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/client/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/state",
+                      "@/state/**",
+                      "**/state",
+                      "**/state/**",
+                      "@/views",
+                      "@/views/**",
+                      "**/views",
+                      "**/views/**"
+                    ],
+                    "message": "Layer violation: client/ must not import from state/ or views/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

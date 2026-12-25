@@ -1,0 +1,45 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    - depguard
+    - errcheck
+    - errorlint
+    - govet
+    - staticcheck
+  settings:
+    depguard:
+      rules:
+        userapi-isolation:
+          list-mode: lax
+          files:
+            - "$all"
+            - "!**/internal/userapi/internal/**"
+          deny:
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems
+              desc: "packages outside internal/userapi/internal must route through internal/userapi and internal/userapi/internal/app, not import systems directly"
+        system-isolation:
+          list-mode: lax
+          files:
+            - "**/internal/userapi/internal/systems/**/*.go"
+          allow:
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems
+          deny:
+            - pkg: github.com/justyourcasualbotbot/agent-ws/cmd
+              desc: "internal systems must not import cmd packages"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/app
+              desc: "internal systems must not import internal/userapi/internal/app"
+        system-types-leaf:
+          list-mode: lax
+          files:
+            - "**/internal/userapi/internal/systems/types/**"
+            - "**/internal/userapi/internal/systems/**/types/**"
+          allow:
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/types
+          deny:
+            - pkg: github.com/justyourcasualbotbot/agent-ws
+              desc: "system types packages are leaf packages and must not import other project packages"
