@@ -5,8 +5,10 @@ go 1.27.0
 toolchain go1.27.5
 
 require (
+	github.com/fsnotify/fsnotify v1.10.1
 	github.com/spf13/cobra v1.10.2
-	github.com/ws-base-libs/ws-error-go v0.1.0
+	github.com/ws-base-libs/ws-error-go v0.1.1
+	golang.org/x/sys v0.51.0
 )
 
 require (
