@@ -143,3 +143,13 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - **Lead Decisions & Gate 4B Sign-Off (2026-12-26):** Keep Go `1.27.0` / `toolchain go1.27.5` pinned; adopt standard MIT `LICENSE` for `ws-error-go`; execute additive `ws-error-go` `v0.1.1` (`L1`, `L3`, `L4`, `L5`) now; Stage `1.1` Gate 4B **SIGNED OFF**.
 - **Gates / Checks:** Gates 1–3 PASS (`memguard --need 4G`); GitHub CI `5176886` PASS; Gate 3.5 CLOSED (Opus 5.6 `high`); Gate 4A PASS (Neon `high` + Opus 5.6 `high`); Gate 4B SIGNED OFF.
 - **Artifacts:** `tmp/handoff/gate3_5_stage_1_1_triage.md`, `tmp/handoff/gate4_stage_1_1.md`, `tmp/handoff/gate4_stage_1_1_opus.md`, commits `fe9d572`, `cd13fdb`, `b9c2981`, `f316b5a`, `ba75f95`
+
+---
+## [2026-12-26] Task 1.2.1 — Core `system`, `bus`, `fsutil` & `workspace` System
+- **Actor:** Task Sub-Agent (`1.2.1`, `claude-sonnet-5-6`)
+- **Outcome:** PASS
+- **Summary:**
+  - Added the `System` contract, in-process bus, file-safety primitives and `workspace` system (registry, Git root and `agent_id` resolution, debounced watcher); upgraded `ws-error-go` to `v0.1.1`.
+  - `.golangci.yml`: added `workspace-isolation`; `system-types-leaf` is now strict.
+- **Gates / Checks:** under `memguard --need 4G`: `lint_go.sh`, `build_go.sh`, `test_go.sh` PASS.
+- **Artifacts:** `tmp/handoff/1.2.1.md` (uncommitted)

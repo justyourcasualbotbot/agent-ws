@@ -33,13 +33,36 @@ linters:
               desc: "internal systems must not import cmd packages"
             - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/app
               desc: "internal systems must not import internal/userapi/internal/app"
-        system-types-leaf:
+        workspace-isolation:
           list-mode: lax
+          files:
+            - "**/internal/userapi/internal/systems/workspace/**"
+          allow:
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/plan/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/sync/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/transport/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/studio/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/vars/types
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/system
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/bus
+            - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/fsutil
+          deny:
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/plan
+              desc: "workspace may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/sync
+              desc: "workspace may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/transport
+              desc: "workspace may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/studio
+              desc: "workspace may import only the types package of a sibling system"
+            - pkg: github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/vars
+              desc: "workspace may import only the types package of a sibling system"
+        system-types-leaf:
+          list-mode: strict
           files:
             - "**/internal/userapi/internal/systems/types/**"
             - "**/internal/userapi/internal/systems/**/types/**"
           allow:
+            - $gostd
+            - github.com/ws-base-libs/ws-error-go
             - github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/systems/types
-          deny:
-            - pkg: github.com/justyourcasualbotbot/agent-ws
-              desc: "system types packages are leaf packages and must not import other project packages"
