@@ -76,10 +76,13 @@ type IdentityResult struct {
 // InitRequest registers a project. Path defaults to the process working
 // directory. Dir overrides the workspace directory; a relative Dir is confined
 // to the project root. Update re-points an already registered project at Dir.
+// A non-empty Slug is sanitised to [a-z0-9-] and names the project, also
+// renaming a registered one; a slug held by another root gets a -2, -3, … suffix.
 type InitRequest struct {
 	Path   string `json:"path,omitempty"`
 	Dir    string `json:"dir,omitempty"`
 	Update bool   `json:"update,omitempty"`
+	Slug   string `json:"slug,omitempty"`
 }
 
 // InitResult reports what InitWorkspace did.

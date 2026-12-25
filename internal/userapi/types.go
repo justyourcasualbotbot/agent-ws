@@ -1,23 +1,50 @@
 package userapi
 
-import "fmt"
+import internalapp "github.com/justyourcasualbotbot/agent-ws/internal/userapi/internal/app"
 
-// AppError represents a structured error returned across the userapi boundary.
-type AppError struct {
-	Code    AppErrorCode
-	Message string
-	Err     error
-}
+// Workspace contract.
+type (
+	InitRequest        = internalapp.InitRequest
+	InitResult         = internalapp.InitResult
+	ResolveRequest     = internalapp.ResolveRequest
+	ResolveResult      = internalapp.ResolveResult
+	ProjectRecord      = internalapp.ProjectRecord
+	IdentityInput      = internalapp.IdentityInput
+	IdentityResult     = internalapp.IdentityResult
+	WorkspaceErrorCode = internalapp.WorkspaceErrorCode
+)
 
-// Error implements the error interface.
-func (e *AppError) Error() string {
-	if e.Err != nil {
-		return fmt.Sprintf("%s: %s: %v", e.Code, e.Message, e.Err)
-	}
-	return fmt.Sprintf("%s: %s", e.Code, e.Message)
-}
+// Plan contract.
+type (
+	ReadPlanRequest      = internalapp.ReadPlanRequest
+	ReadPlanResult       = internalapp.ReadPlanResult
+	PlanTask             = internalapp.PlanTask
+	PlanHeading          = internalapp.PlanHeading
+	CheckPlanTaskRequest = internalapp.CheckPlanTaskRequest
+	CheckPlanTaskResult  = internalapp.CheckPlanTaskResult
+	PlanErrorCode        = internalapp.PlanErrorCode
+)
 
-// Unwrap returns the wrapped underlying error for errors.Is and errors.As checks.
-func (e *AppError) Unwrap() error {
-	return e.Err
-}
+// Sync contract.
+type (
+	PostStatusRequest = internalapp.PostStatusRequest
+	PostStatusResult  = internalapp.PostStatusResult
+	ReadEventsRequest = internalapp.ReadEventsRequest
+	ReadEventsResult  = internalapp.ReadEventsResult
+	SyncRecord        = internalapp.SyncRecord
+	SyncErrorCode     = internalapp.SyncErrorCode
+)
+
+// System error codes.
+const (
+	WorkspaceErrNotInitialized = internalapp.WorkspaceErrNotInitialized
+	WorkspaceErrSlugNotFound   = internalapp.WorkspaceErrSlugNotFound
+	WorkspaceErrLockTimeout    = internalapp.WorkspaceErrLockTimeout
+	WorkspaceErrIOFailed       = internalapp.WorkspaceErrIOFailed
+	WorkspaceErrPathEscape     = internalapp.WorkspaceErrPathEscape
+	PlanErrNotFound            = internalapp.PlanErrNotFound
+	PlanErrAnchorNotFound      = internalapp.PlanErrAnchorNotFound
+	PlanErrAnchorAmbiguous     = internalapp.PlanErrAnchorAmbiguous
+	SyncErrInvalidEnvelope     = internalapp.SyncErrInvalidEnvelope
+	SyncErrCursorFailed        = internalapp.SyncErrCursorFailed
+)

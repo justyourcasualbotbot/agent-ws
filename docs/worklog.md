@@ -163,3 +163,13 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - `.golangci.yml`: added `plan-isolation` and `sync-isolation`; negative probes rejected by both.
 - **Gates / Checks:** under `memguard --need 4G`: `lint_go.sh`, `build_go.sh`, `test_go.sh` PASS; `-count=5` on `plan`/`sync` PASS (93.1% / 88.6%).
 - **Artifacts:** `tmp/handoff/1.2.2.md` (uncommitted)
+
+---
+## [2026-12-26] Task 1.2.3 — App Wiring, Public `userapi` & Phase 1 Offline `ws` CLI
+- **Actor:** Task Sub-Agent (`1.2.3`, `claude-sonnet-5-6`)
+- **Outcome:** PASS
+- **Summary:**
+  - Wired `workspace`, `plan` and `sync` in `internal/app`, re-exported them through `userapi`, and added `ws init`, `url`, `status`, `plan read`, `plan check` with golden text/JSON tests.
+  - Added `InitRequest.Slug`, watcher-free one-shot mode, and `tests/stage_1_2_user_test.md`.
+- **Gates / Checks:** under `memguard --need 4G`: `lint_go.sh`, `build_go.sh`, `test_go.sh` PASS; one-shot commands about 4 ms.
+- **Artifacts:** `tmp/handoff/1.2.3.md` (uncommitted)

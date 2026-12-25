@@ -83,7 +83,13 @@ func AllocateSlug(root string, projects []types.ProjectRecord) string {
 	if name == ".git" { // bare repository cloned as <project>/.git
 		name = filepath.Base(filepath.Dir(root))
 	}
-	base := sanitizeSlug(strings.TrimSuffix(name, ".git"))
+	return UniqueSlug(strings.TrimSuffix(name, ".git"), projects)
+}
+
+// UniqueSlug returns requested sanitised to [a-z0-9-], suffixed -2, -3, … until
+// none of projects uses it.
+func UniqueSlug(requested string, projects []types.ProjectRecord) string {
+	base := sanitizeSlug(requested)
 
 	taken := make(map[string]bool, len(projects))
 	for _, p := range projects {

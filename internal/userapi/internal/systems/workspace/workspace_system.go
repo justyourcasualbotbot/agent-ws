@@ -63,6 +63,10 @@ const (
 type System struct {
 	bus *bus.Bus
 
+	// Set by New, read-only afterwards.
+	registryPath string
+	noWatch      bool
+
 	// Set by Initialize, read-only afterwards.
 	cfg      Config
 	git      internal.Git
@@ -80,13 +84,32 @@ type System struct {
 
 var _ system.System = (*System)(nil)
 
+// Option configures a System.
+type Option func(*System)
+
+// WithoutWatcher disables file watching, for one-shot processes that exit before
+// a change could be reported.
+func WithoutWatcher() Option {
+	return func(s *System) { s.noWatch = true }
+}
+
+// WithRegistryPath overrides the registry location from the configuration; an
+// empty path changes nothing.
+func WithRegistryPath(path string) Option {
+	return func(s *System) { s.registryPath = path }
+}
+
 // New returns an uninitialised workspace system publishing on b.
-func New(b *bus.Bus) *System {
-	return &System{
+func New(b *bus.Bus, opts ...Option) *System {
+	s := &System{
 		bus:     b,
 		health:  system.HealthStatus{State: system.HealthStopped},
 		watched: make(map[string]string),
 	}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 // Name returns "workspace".
@@ -128,6 +151,9 @@ func (s *System) Initialize(ctx context.Context, configPath string, userOverride
 			Payload: types.ConfigRejectedEvent{System: systemName, Reason: err.Error()},
 		})
 		return fail("configuration rejected", err)
+	}
+	if s.registryPath != "" {
+		cfg.RegistryPath = s.registryPath
 	}
 	if cfg.RegistryPath == "" {
 		if cfg.RegistryPath, err = internal.DefaultRegistryPath(); err != nil {
@@ -212,6 +238,12 @@ func (s *System) Start(ctx context.Context) error {
 	}
 	if err := ctx.Err(); err != nil {
 		return fail("context done", err)
+	}
+	if s.noWatch {
+		s.cancel = func() {}
+		s.state = stateStarted
+		s.health = system.HealthStatus{State: system.HealthHealthy}
+		return nil
 	}
 	file, err := s.registry.Load()
 	if err != nil {
@@ -323,7 +355,7 @@ func (s *System) watchLocked(p types.ProjectRecord) error {
 func (s *System) addWatch(p types.ProjectRecord) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.state != stateStarted {
+	if s.state != stateStarted || s.watcher == nil {
 		return
 	}
 	if err := s.watchLocked(p); err != nil {
@@ -452,8 +484,9 @@ func (s *System) root(ctx context.Context, path string) (string, error) {
 }
 
 // InitWorkspace creates the Phase 1 files and registers the project. Existing
-// files are never modified. Re-initialising a registered root keeps its slug and
-// directory unless req.Update is set with a new directory.
+// files are never modified. Re-initialising a registered root keeps its slug
+// unless req.Slug is set, and its directory unless req.Update is set with a new
+// one.
 func (s *System) InitWorkspace(ctx context.Context, req types.InitRequest) (types.InitResult, error) {
 	return s.initWorkspace(ctx, req, "")
 }
@@ -510,10 +543,17 @@ func (s *System) initWorkspace(ctx context.Context, req types.InitRequest, corre
 		result.CreatedFiles = created
 
 		now := time.Now().UTC()
+		var slug string
+		if req.Slug != "" {
+			others := slices.DeleteFunc(slices.Clone(file.Projects), func(p types.ProjectRecord) bool { return p.RootPath == root })
+			slug = internal.UniqueSlug(req.Slug, others)
+		} else if i < 0 {
+			slug = internal.AllocateSlug(root, file.Projects)
+		}
 		if i < 0 {
 			result.Created = true
 			result.Project = types.ProjectRecord{
-				Slug:      internal.AllocateSlug(root, file.Projects),
+				Slug:      slug,
 				RootPath:  root,
 				WSDir:     dir,
 				CreatedAt: now,
@@ -522,9 +562,12 @@ func (s *System) initWorkspace(ctx context.Context, req types.InitRequest, corre
 			file.Projects = append(file.Projects, result.Project)
 			return true, nil
 		}
-		changed := file.Projects[i].WSDir != dir
+		changed := file.Projects[i].WSDir != dir || slug != "" && file.Projects[i].Slug != slug
 		if changed {
 			file.Projects[i].WSDir, file.Projects[i].UpdatedAt = dir, now
+			if slug != "" {
+				file.Projects[i].Slug = slug
+			}
 		}
 		result.Project = file.Projects[i]
 		return changed, nil
