@@ -1,0 +1,6 @@
+{
+  "native_manifests": {
+    "go": "go.mod",
+    "ui": "ui/package.json"
+  }
+}
