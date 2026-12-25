@@ -41,7 +41,7 @@
 | **UI Transport & Routing** | **SSE (`GET ./events`) + HTTP POST/GET (`./api/...`)** and **hash/tab routing (`#/feed`, `#/plan`, …) under `/p/<slug>/` with Vite `base: './'`** | `web_ui_tech_spec.md` defaults: WebSocket (D7) & path-based routing (D12) | **Explicit justified overrides of `web_ui_tech_spec.md` D7 & D12:** SSE stays zero-dep in Go stdlib; hash routing + relative `./` URLs survive reverse proxies, Tailscale, and T3 Code preview tunnels without rewrite rules. |
 | **Bus & Offline CLI** | Lightweight in-process Go channel bus (`system_architecture_spec.md` §5) when running as daemon, plus one-shot in-process CLI execution (`<50 ms` direct flat-file fallback via `flock`) when `ws-daemon` is offline | Always-require daemon vs. offline direct flat-file mode | Core systems (`workspace`, `plan`, `sync`) run identically in daemon mode and one-shot offline CLI mode without spinning up `transport`. |
 | **Server Hosting & Ports** | Host native `ws-daemon` binary (`systemd --user` + CLI auto-start, `127.0.0.1:20000`) + optional minimal server-hosting `Dockerfile`; `ws-dev-ui` Docker container (`127.0.0.1:20001:20001`, matching `portmap` port with `--strictPort`); `portmap --port auto` persistent reservations + mandatory `scripts/portmap.sh`; `WS_AUTH_TOKEN` mandatory for any non-loopback `--host` | Fixed port `7777` vs. `portmap --port auto`; always-Docker daemon vs. host binary + optional Dockerfile | Aligns with host `portmap` conventions (`20000..29999`) and loopback-first security. |
-| **Go Base Error Lib** | Create and promote `github.com/ws-base-libs/ws-error-go` (`v0.1.0`, stdlib-only) in a standalone out-of-tree workshop during Stage 2.1 | Internal-only error package vs. promoted `ws-error-go` | Reused across future Go projects; verified absent from `ws-base-libs` (legacy `ws-error` is C++23). |
+| **Go Base Error Lib** | Create and promote `github.com/ws-base-libs/ws-error-go` (`v0.1.0`, stdlib-only) in a standalone out-of-tree workshop during Stage 1.1 *(promoted `v0.1.0` @ `c790881`)* | Internal-only error package vs. promoted `ws-error-go` | Reused across future Go projects; verified absent from `ws-base-libs` (legacy `ws-error` is C++23). |
 
 ---
 
@@ -258,17 +258,17 @@ Strict **one-authoritative-manifest-per-dependency** — zero duplicate pins:
 
 ### 8.2 Ratified Shared-Repo Inventory (from `docs/spec_selection.md`)
 - **Reuse:** `ws-base-libs/ws-error-typescript` (package `ws-error-typescript` `v0.1.0`) in `ui/package.json` for `Result<T, E>` and `ErrorDisplayMap`.
-- **Create (standalone out-of-tree workshop → `ws-base-libs`):** `github.com/ws-base-libs/ws-error-go` (`v0.1.0`, stdlib-only) in Stage 2.1.
+- **Create (standalone out-of-tree workshop → `ws-base-libs`):** `github.com/ws-base-libs/ws-error-go` (`v0.1.0`, stdlib-only) in Stage 1.1 *(promoted `v0.1.0` @ `c790881`, required via `go.mod`)*.
 - **Not applicable:** Legacy C++23 repos (`ws-error`, `ws-eventbus`, `ws-config`), C++23/Embedded C libs, `ws-workspaces/cpp23-web`, `ws-workspaces/stm32` (never mistake legacy un-suffixed C++23 repos for Go modules).
 - **Mid-project rule:** Before creating any additional base lib, run `ws-libcheck` (or live `$WS_ROOT` + `gh repo list ws-base-libs`) and obtain explicit lead sign-off.
 
 ### 8.3 Base Library Catalog & Repository-Creation Block (`ws-error-go`)
 | Base Lib | Language | Source / Package | Status | Purpose |
 |---|---|---|---|---|
-| `ws-error-go` | Go | `github.com/ws-base-libs/ws-error-go` (`package wserror`, `v0.1.0`) | **Planned — Stage 2.1** (standalone out-of-tree workshop, promoted at first use) | `CodedError`, generic `Error[Code ~string]`, `New`, `Wrap` |
+| `ws-error-go` | Go | `github.com/ws-base-libs/ws-error-go` (`package wserror`, `v0.1.0`) | **Promoted — Stage 1.1 (`v0.1.0` @ `c790881`)** | `CodedError`, generic `Error[Code ~string]`, `New`, `Wrap` |
 | `ws-error-typescript` | TypeScript | `github.com/ws-base-libs/ws-error-typescript` (`ws-error-typescript`, `v0.1.0`) | **Existing — Reuse** | Strict-ESM `Result<T, Code>`, `ErrorValue`, exhaustive error-display map |
 
-**GitHub Repository Creation Block (`git-workflow` — needed before Stage 2.1 promotion):**
+**GitHub Repository Creation Block (`git-workflow` — completed prior to Stage 1.1 promotion):**
 ```text
 Repo:        ws-base-libs/ws-error-go
 Visibility:  public
@@ -279,7 +279,7 @@ Setup recommendation:
     carries the standalone Go module root directly
   - Topics: go, base-lib, error-handling, ws-base-libs
   - Features: issues on; discussions, wiki, projects off; squash or merge commits
-Why now:     First reusable Go base library in `ws-base-libs`, required by `agent-ws` Stage 2.1 and reusable across all future Go projects.
+Why now:     First reusable Go base library in `ws-base-libs`, required by `agent-ws` Stage 1.1 and reusable across all future Go projects.
 ```
 
 *(Note: `justyourcasualbotbot/agent-ws` repository creation block is recorded in `docs/spec_selection.md` §6.)*
