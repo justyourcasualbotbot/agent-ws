@@ -63,6 +63,12 @@ type Match struct {
 	MatchedKeywords []string `json:"matched_keywords"`
 }
 
+// OrgScanCount is the number of repositories listed for one organisation.
+type OrgScanCount struct {
+	Org   string `json:"org"`
+	Count int    `json:"count"`
+}
+
 // Report is the deterministic result of a library check.
 type Report struct {
 	Capability string   `json:"capability"`
@@ -71,9 +77,15 @@ type Report struct {
 	Offline    bool     `json:"offline"`
 	Orgs       []string `json:"orgs"`
 	WSRoot     string   `json:"ws_root"`
-	Verdict    Verdict  `json:"verdict"`
-	Rule       string   `json:"rule"`
-	Matches    []Match  `json:"matches"`
+	// ScannedLocal counts the local repository directories examined.
+	ScannedLocal int `json:"scanned_local"`
+	// ScannedRemote counts the repositories listed across Orgs.
+	ScannedRemote int `json:"scanned_remote"`
+	// ScannedByOrg breaks ScannedRemote down in the order of Orgs.
+	ScannedByOrg []OrgScanCount `json:"scanned_by_org"`
+	Verdict      Verdict        `json:"verdict"`
+	Rule         string         `json:"rule"`
+	Matches      []Match        `json:"matches"`
 }
 
 // DefaultOrgs returns the organisations scanned when none are requested.

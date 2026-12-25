@@ -1,6 +1,6 @@
 # agent-ws
 
-`agent-ws` is a multi-project workspace orchestrator with a Go CLI and daemon (`ws`), a host environment checker (`ws-libcheck`), and an embedded React/TypeScript web dashboard.
+`agent-ws` is a multi-project workspace orchestrator with a Go CLI and daemon (`ws`), a pre-task universal-repo library checker ([`ws-libcheck`](docs/agent/ws-libcheck.md)), and an embedded React/TypeScript web dashboard.
 
 > **Current Status (Phase 0 Scaffold):** `ws` currently ships as a buildable CLI stub (`--help` / `--version`). `ui.DistFS` embeds `ui/dist/` (verified by tests), but nothing serves it yet. The live HTTP/SSE daemon, a listener behind the Vite proxy target on port `20000`, and the mounted embedded dashboard land in Phase 1 (Stages 1.3 and 1.5).
 
@@ -75,7 +75,7 @@ The Vite dev server (`http://127.0.0.1:20001`) proxies `/p` (including WebSocket
 ## Repository Layout
 
 - `cmd/ws/` — `ws` CLI and daemon entrypoint
-- `cmd/ws-libcheck/` — `ws-libcheck` host/library check binary
+- `cmd/ws-libcheck/` — `ws-libcheck` pre-task universal-repo library checker ([guide](docs/agent/ws-libcheck.md))
 - `internal/userapi/` — public Go application facade and internal implementation packages
 - `ui/` — React + TypeScript + Tailwind CSS web dashboard and Go `embed.FS` package (`ui/embed.go`)
 - `docker/ui.Dockerfile` — reproducible Node 24 + pnpm 12 + Playwright Chromium dev image

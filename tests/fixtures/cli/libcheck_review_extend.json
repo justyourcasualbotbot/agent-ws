@@ -1,0 +1,50 @@
+{
+  "capability": "error handling",
+  "keywords": [
+    "error",
+    "handling"
+  ],
+  "lang": "go",
+  "offline": false,
+  "orgs": [
+    "ws-base-libs",
+    "ws-workspaces",
+    "ws-sandboxes"
+  ],
+  "ws_root": "<WS_ROOT>",
+  "scanned_local": 1,
+  "scanned_remote": 3,
+  "scanned_by_org": [
+    {
+      "org": "ws-base-libs",
+      "count": 3
+    },
+    {
+      "org": "ws-workspaces",
+      "count": 0
+    },
+    {
+      "org": "ws-sandboxes",
+      "count": 0
+    }
+  ],
+  "verdict": "review_and_extend",
+  "rule": "review and extend via additive backward-compatible PR; do not delete existing APIs unless explicitly instructed; flag major issues",
+  "matches": [
+    {
+      "name": "ws-error-go",
+      "org": "ws-base-libs",
+      "source": "both",
+      "languages": [
+        "go"
+      ],
+      "description": "Domain-free Go structured error-value primitives.",
+      "url": "https://github.com/ws-base-libs/ws-error-go",
+      "local_path": "ws-libs/ws-error-go",
+      "matched_keywords": [
+        "error",
+        "handling"
+      ]
+    }
+  ]
+}

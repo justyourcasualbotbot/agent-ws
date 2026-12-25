@@ -1,0 +1,34 @@
+{
+  "capability": "quantum flux",
+  "keywords": [
+    "flux",
+    "quantum"
+  ],
+  "lang": "go",
+  "offline": false,
+  "orgs": [
+    "ws-base-libs",
+    "ws-workspaces",
+    "ws-sandboxes"
+  ],
+  "ws_root": "<WS_ROOT>",
+  "scanned_local": 1,
+  "scanned_remote": 3,
+  "scanned_by_org": [
+    {
+      "org": "ws-base-libs",
+      "count": 3
+    },
+    {
+      "org": "ws-workspaces",
+      "count": 0
+    },
+    {
+      "org": "ws-sandboxes",
+      "count": 0
+    }
+  ],
+  "verdict": "build_new",
+  "rule": "",
+  "matches": []
+}

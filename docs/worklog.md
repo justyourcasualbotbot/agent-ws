@@ -121,3 +121,12 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - Added `internal/userapi/internal/libcheck/`, the `userapi` facade, `cmd/ws-libcheck` flags and exit codes (`0`/`10`/`1`/`2`), golden CLI tests, `docs/agent/ws-libcheck.md` and `tests/stage_1_1_user_test.md`. Bare invocation now exits `2`.
 - **Gates / Checks:** under `memguard`: `lint_go.sh`, `build_go.sh`, `test_go.sh` PASS; live smoke `error/go` 10, `error/cpp23` 10, `quantum flux/go` 0.
 - **Artifacts:** `tmp/handoff/1.1.2.md` (uncommitted)
+
+---
+## [2026-12-25] Task 1.1.2-fix — Gate 3.5 Review Fixes (`ws-libcheck`)
+- **Actor:** Task Sub-Agent (`1.1.2-fix`, `claude-sonnet-5-6`)
+- **Outcome:** PASS
+- **Summary:**
+  - Fixed A1-A3 and D1, D5-D8: scanned counts and `<org>/<name>` + `matched=` output, `(org, name)` keying, golden `--json` fixtures, language-word and plural handling, test gaps, README and guide.
+- **Gates / Checks:** under `memguard`: `lint_go.sh`, `build_go.sh`, `test_go.sh` PASS; live smoke PASS.
+- **Artifacts:** `tmp/handoff/1.1.2-fix.md` (uncommitted)

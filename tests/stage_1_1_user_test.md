@@ -37,11 +37,11 @@ below to check its exit code.
 
 ## 1. Live `$WS_ROOT` + GitHub Checks
 
-- [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability error --lang go` — exit `10`, `VERDICT: review_and_extend`, `ws-error-go` listed, no `ws-error`, `ws-eventbus` or `ws-config`, and a final `RULE:` line.
-- [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability error --lang cpp23` — exit `10`, both `ws-error` and `ws-error-cpp23` listed.
-- [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability "quantum flux" --lang go` — exit `0`, `VERDICT: build_new`, no `MATCH:` or `RULE:` line.
-- [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability "event bus" --lang embedded-c` — exit `10`, `ws-bus-embedded-c` listed.
-- [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability error --lang cpp23 --offline` — only `source=local` matches, each with a `path=` that exists under `$WS_ROOT`.
+- [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability error --lang go` — exit `10`, `VERDICT: review_and_extend`, a `SCANNED:` line with non-zero `local=` and `remote=` counts, `ws-base-libs/ws-error-go` listed with `matched=error`, no `ws-error`, `ws-eventbus` or `ws-config`, and a final `RULE:` line.
+- [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability error --lang cpp23` — exit `10`, both `ws-base-libs/ws-error` and `ws-base-libs/ws-error-cpp23` listed.
+- [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability "quantum flux" --lang go` — exit `0`, `VERDICT: build_new`, a `SCANNED:` line with per-org counts, no `MATCH:` or `RULE:` line.
+- [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability "event bus" --lang embedded-c` — exit `10`, `ws-base-libs/ws-bus-embedded-c` listed.
+- [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability error --lang cpp23 --offline` — `SCANNED: ... remote=0 (offline)`, only `source=local` matches, each with a `path=` that exists under `$WS_ROOT`.
 - [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability error --lang go --json | python3 -m json.tool` — parses, keys are `snake_case`.
 - [ ] `[Gate 4A -> 4B]` `./build/ws-libcheck --capability error --lang go | cat -v` — no `^[` escape sequences.
 - [ ] `[Gate 4A -> 4B]` `GH_CONFIG_DIR="$(mktemp -d)" GH_TOKEN= GITHUB_TOKEN= ./build/ws-libcheck --capability error --lang go` — exit `1`, a `RemoteUnavailable` message that suggests `--offline`, and no `VERDICT:` line.

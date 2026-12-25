@@ -9,7 +9,12 @@ It reports whether an existing repository already covers the capability.
 ws-libcheck --capability <keywords> --lang <token> [flags]
 ```
 
-From this repository the binary is `./build/ws-libcheck`.
+Build and install it from the `agent-ws` repository so other repositories can use it:
+
+```bash
+./scripts/build_go.sh                                          # writes ./build/ws-libcheck
+ln -sf "$PWD/build/ws-libcheck" "$HOME/.local/bin/ws-libcheck" # ~/.local/bin must be on PATH
+```
 
 | Flag | Meaning |
 |---|---|
@@ -47,8 +52,18 @@ Read each match before deciding. On `RemoteUnavailable`, fix `gh` access or re-r
 ## Matching
 
 - A repository matches when **any** keyword appears as a word in its name, topics or
-  description, or as part of its name. A trailing plural `s` in a keyword is ignored.
-  Results are ordered by the number of matched keywords, then by name.
+  description, or as part of its name. Results are ordered by the number of matched
+  keywords, then by name, then by organisation.
+- Plurals: keywords and repository words both lose a trailing `s` when longer than three
+  characters and not ending in `ss`, `us` or `is`. So `errors` and `error` give the same
+  result, while `status`, `bus`, `class` and `redis` are left intact.
+- Words that only repeat `--lang` are ignored (`go`/`golang`, `typescript`/`ts`,
+  `cpp23`/`c++23`/`c++`/`cpp`, `python`/`py`, `embedded`/`c`,
+  `embedded`/`cpp20`/`c++20`/`c++`/`cpp`, each only for its own language). If the query
+  has nothing else, they are kept as keywords and will match broadly.
+- A repository is identified by organisation and name. A local clone belongs to the
+  organisation of its directory (`ws-libs` is `ws-base-libs`; `ws-workspaces` and
+  `ws-sandboxes` map to themselves) and merges only with that remote repository.
 - A `ws-<name>-<lang>` suffix decides the language. The un-suffixed `ws-error`,
   `ws-eventbus` and `ws-config` are C++23. Other repositories are classified from topics,
   description and local marker files.
@@ -68,11 +83,21 @@ ws-libcheck --capability error --lang go --json
 
 ## Output
 
-Plain text: `VERDICT:`, `QUERY:`, one `MATCH:` line (plus an indented description) per
-repository, then `RULE:` when something matched. Output never contains ANSI codes.
+Plain text, in order: `VERDICT:`, `QUERY:`, `SCANNED:`, one `MATCH:` line (plus an indented
+description) per repository, then `RULE:` when something matched. Output never contains
+ANSI codes.
 
-JSON fields: `capability`, `keywords`, `lang`, `offline`, `orgs`, `ws_root`, `verdict`,
-`rule` (empty for `build_new`) and `matches`. Each match has `name`, `org` (empty if only
-local), `source` (`local`, `remote` or `both`), `languages`, `description`, `url`,
-`local_path` (relative to `ws_root`) and `matched_keywords`. Errors go to stderr as text,
-also with `--json`.
+```text
+SCANNED: local=<N> remote=<M> (<org>=<count>, ...)
+SCANNED: local=<N> remote=0 (offline)
+MATCH: <org>/<name> [<languages>] source=<local|remote|both> matched=<kw,...> url=<url> path=<local_path>
+```
+
+`url=` is omitted for `source=local`, and `path=` for `source=remote` (not cloned). Check the
+`SCANNED:` counts before trusting `build_new`: `local=0` may mean a wrong `--ws-root`.
+
+JSON fields: `capability`, `keywords`, `lang`, `offline`, `orgs`, `ws_root`, `scanned_local`,
+`scanned_remote`, `scanned_by_org` (a list of `{org, count}`; empty offline), `verdict`,
+`rule` (empty for `build_new`) and `matches`. Each match has `name`, `org`, `source`
+(`local`, `remote` or `both`), `languages`, `description`, `url`, `local_path` (relative to
+`ws_root`) and `matched_keywords`. Errors go to stderr as text, also with `--json`.

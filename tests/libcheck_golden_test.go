@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 const libcheckGHStub = `#!/bin/sh
@@ -24,10 +26,14 @@ JSON
 esac
 `
 
+const subprocessTimeout = 15 * time.Second
+
 func buildLibcheck(t *testing.T) string {
 	t.Helper()
 	bin := filepath.Join(t.TempDir(), "ws-libcheck")
-	cmd := exec.Command("go", "build", "-mod=readonly", "-o", bin, "../cmd/ws-libcheck")
+	ctx, cancel := context.WithTimeout(context.Background(), subprocessTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "go", "build", "-mod=readonly", "-o", bin, "../cmd/ws-libcheck")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
@@ -47,10 +53,14 @@ func TestLibcheckCLIGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// One deadline covers every CLI invocation of this test.
+	ctx, cancel := context.WithTimeout(context.Background(), subprocessTimeout)
+	defer cancel()
+
 	run := func(ghDir string, args ...string) (string, string, int) {
 		t.Helper()
 		var stdout, stderr bytes.Buffer
-		cmd := exec.Command(bin, args...)
+		cmd := exec.CommandContext(ctx, bin, args...)
 		cmd.Env = []string{"PATH=" + ghDir + ":/usr/bin:/bin", "HOME=" + root, "WS_ROOT=" + root}
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
 		code := 0
@@ -82,6 +92,19 @@ func TestLibcheckCLIGolden(t *testing.T) {
 		got, stderr, code := run(stubDir, "--capability", tt.capability, "--lang", "go")
 		if code != tt.code || got != string(want) || stderr != "" {
 			t.Errorf("%s: code = %d stderr = %q\ngot:\n%s\nwant:\n%s", tt.fixture, code, stderr, got, want)
+		}
+	}
+
+	for _, tt := range golden {
+		fixture := strings.TrimSuffix(tt.fixture, ".txt") + ".json"
+		want, err := os.ReadFile(filepath.Join("fixtures", "cli", fixture))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, stderr, code := run(stubDir, "--capability", tt.capability, "--lang", "go", "--json")
+		got = strings.ReplaceAll(got, root, "<WS_ROOT>")
+		if code != tt.code || got != string(want) || stderr != "" {
+			t.Errorf("%s: code = %d stderr = %q\ngot:\n%s\nwant:\n%s", fixture, code, stderr, got, want)
 		}
 	}
 

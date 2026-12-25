@@ -1,2 +1,3 @@
 VERDICT: build_new
 QUERY: keywords=flux,quantum lang=go scope=local+remote
+SCANNED: local=1 remote=3 (ws-base-libs=3, ws-workspaces=0, ws-sandboxes=0)

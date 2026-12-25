@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	wserror "github.com/ws-base-libs/ws-error-go"
 )
@@ -210,6 +211,22 @@ func TestGHListerOutput(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 
+	script(`[ "$*" = "repo list o --limit 200 --json name,description,url,repositoryTopics" ] || { echo "bad argv: $*" >&2; exit 9; }
+echo '[]'`)
+	if _, err = (ghLister{}).ListOrgRepos(context.Background(), "o"); err != nil {
+		t.Fatalf("argv: %v", err)
+	}
+
+	script(`sleep 10`)
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	_, err = ghLister{}.ListOrgRepos(ctx, "o")
+	assertRemoteUnavailable(t, err)
+	if elapsed := time.Since(start); elapsed > 5*time.Second || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("elapsed = %v err = %v", elapsed, err)
+	}
+
 	script(`echo '<html>'`)
 	_, err = ghLister{}.ListOrgRepos(context.Background(), "o")
 	assertRemoteUnavailable(t, err)
@@ -244,9 +261,111 @@ func TestFormatters(t *testing.T) {
 	if err := json.Unmarshal(out, &decoded); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"capability", "keywords", "lang", "offline", "orgs", "ws_root", "verdict", "rule", "matches"} {
+	for _, key := range []string{"capability", "keywords", "lang", "offline", "orgs", "ws_root", "scanned_local", "scanned_remote", "scanned_by_org", "verdict", "rule", "matches"} {
 		if _, ok := decoded[key]; !ok {
 			t.Errorf("missing key %q in %s", key, out)
+		}
+	}
+}
+
+func TestSameNameAcrossOrgs(t *testing.T) {
+	t.Parallel()
+	lister := fakeLister{repos: map[string][]RemoteRepo{
+		"org-a": {{Name: "cache", Description: "Cache", Topics: []string{"typescript"}}},
+		"org-b": {{Name: "cache", Description: "Cache", Topics: []string{"go"}}},
+	}}
+	for _, orgs := range [][]string{{"org-a", "org-b"}, {"org-b", "org-a"}} {
+		report := mustRun(t, Request{Capability: "cache", Lang: "go", Orgs: orgs, WSRoot: t.TempDir(), Lister: lister})
+		if report.Verdict != VerdictReviewAndExtend || len(report.Matches) != 1 || report.Matches[0].Org != "org-b" {
+			t.Fatalf("orgs %v: report = %+v", orgs, report)
+		}
+		if report.ScannedRemote != 2 || report.ScannedByOrg[0] != (OrgScanCount{Org: orgs[0], Count: 1}) {
+			t.Fatalf("orgs %v: counts = %+v", orgs, report.ScannedByOrg)
+		}
+	}
+}
+
+func TestSameNameAcrossLocalDirs(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	writeRepo(t, root, "ws-libs", "dup", map[string]string{"tsconfig.json": "{}", "README.md": "Caching.\n"})
+	writeRepo(t, root, "ws-workspaces", "dup", map[string]string{"go.mod": "module dup\n", "README.md": "Library for caching.\n"})
+
+	report := mustRun(t, Request{Capability: "caching", Lang: "go", WSRoot: root, Offline: true})
+	if report.ScannedLocal != 2 || len(report.Matches) != 1 {
+		t.Fatalf("report = %+v", report)
+	}
+	if m := report.Matches[0]; m.Org != "ws-workspaces" || m.LocalPath != "ws-workspaces/dup" {
+		t.Fatalf("match = %+v", m)
+	}
+	if text := FormatText(report); !strings.Contains(text, "SCANNED: local=2 remote=0 (offline)\n") ||
+		!strings.Contains(text, "MATCH: ws-workspaces/dup [go] source=local matched=caching path=") {
+		t.Fatalf("text = %q", text)
+	}
+}
+
+func TestLocalMergesOnlyWithOwnOrg(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	writeRepo(t, root, "ws-libs", "ws-error-go", nil)
+	lister := fakeLister{repos: map[string][]RemoteRepo{"other": {{Name: "ws-error-go", URL: "u/other"}}}}
+	report := mustRun(t, Request{Capability: "error", Lang: "go", Orgs: []string{"other"}, WSRoot: root, Lister: lister})
+	if len(report.Matches) != 2 ||
+		report.Matches[0].Org != "other" || report.Matches[0].Source != SourceRemote ||
+		report.Matches[1].Org != "ws-base-libs" || report.Matches[1].Source != SourceLocal {
+		t.Fatalf("matches = %+v", report.Matches)
+	}
+}
+
+func TestKeywordCountOrdering(t *testing.T) {
+	t.Parallel()
+	lister := fakeLister{repos: map[string][]RemoteRepo{"ws-base-libs": {
+		{Name: "ws-aaa-go", Description: "Cache helpers"},
+		{Name: "ws-zzz-go", Description: "Cache store"},
+	}}}
+	report := mustRun(t, Request{Capability: "cache store", Lang: "go", WSRoot: t.TempDir(), Lister: lister})
+	if got := names(report); !slices.Equal(got, []string{"ws-zzz-go", "ws-aaa-go"}) {
+		t.Fatalf("matches = %v", got)
+	}
+}
+
+func TestLanguageInference(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	writeRepo(t, root, "ws-libs", "tslib", map[string]string{"tsconfig.json": "{}", "README.md": "Widget.\n"})
+	writeRepo(t, root, "ws-libs", "pylib", map[string]string{"pyproject.toml": "", "README.md": "Widget.\n"})
+	lister := fakeLister{repos: map[string][]RemoteRepo{"ws-base-libs": {
+		{Name: "golib", Description: "Widget", Topics: []string{"golang"}},
+	}}}
+	for lang, want := range map[string]string{"go": "golib", "typescript": "tslib", "python": "pylib"} {
+		report := mustRun(t, Request{Capability: "widget", Lang: lang, WSRoot: root, Lister: lister})
+		if got := names(report); !slices.Equal(got, []string{want}) {
+			t.Errorf("%s: matches = %v, want %s", lang, got, want)
+		}
+	}
+}
+
+func TestParseKeywords(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		capability, lang string
+		want             []string
+	}{
+		{"go logging", "go", []string{"logging"}},
+		{"Golang logging", "go", []string{"logging"}},
+		{"ts logging", "typescript", []string{"logging"}},
+		{"C++23 c++ cpp logging", "cpp23", []string{"logging"}},
+		{"py logging", "python", []string{"logging"}},
+		{"embedded-c bus", "embedded-c", []string{"bus"}},
+		{"embedded cpp20 bus", "embedded-cpp20", []string{"bus"}},
+		{"go logging", "python", []string{"go", "logging"}},
+		{"go", "go", []string{"go"}},
+		{"errors error", "go", []string{"error"}},
+		{"status bus class redis logs", "go", []string{"bus", "class", "log", "redis", "status"}},
+	}
+	for _, tt := range tests {
+		if got := parseKeywords(tt.capability, tt.lang); !slices.Equal(got, tt.want) {
+			t.Errorf("parseKeywords(%q, %q) = %v, want %v", tt.capability, tt.lang, got, tt.want)
 		}
 	}
 }

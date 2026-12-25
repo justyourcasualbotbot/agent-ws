@@ -3,6 +3,7 @@ package libcheck
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -34,7 +35,22 @@ const (
 )
 
 var (
-	localDirs = []string{"ws-libs", "ws-workspaces", "ws-sandboxes"}
+	// localDirs maps each workspace directory to its canonical organisation.
+	localDirs = []struct{ dir, org string }{
+		{"ws-libs", "ws-base-libs"},
+		{"ws-workspaces", "ws-workspaces"},
+		{"ws-sandboxes", "ws-sandboxes"},
+	}
+
+	// langWords lists the query words that merely repeat a requested language.
+	langWords = map[string][]string{
+		langGo:            {"go", "golang"},
+		langTypeScript:    {"typescript", "ts"},
+		langCpp23:         {"cpp23", "c++23", "c++", "cpp"},
+		langEmbeddedC:     {"embedded", "c"},
+		langEmbeddedCpp20: {"embedded", "cpp20", "c++20", "c++", "cpp"},
+		langPython:        {"python", "py"},
+	}
 
 	// legacyCpp23 lists repositories that predate the language-suffix convention.
 	legacyCpp23 = map[string]bool{"ws-error": true, "ws-eventbus": true, "ws-config": true}
@@ -71,6 +87,13 @@ var (
 	orgPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 )
 
+// repoKey identifies a repository; both fields are lower case.
+type repoKey struct{ org, name string }
+
+func keyFor(org, name string) repoKey {
+	return repoKey{org: strings.ToLower(org), name: strings.ToLower(name)}
+}
+
 // repo is the merged local and remote view of one repository.
 type repo struct {
 	name        string
@@ -79,20 +102,19 @@ type repo struct {
 	url         string
 	topics      []string
 	localPath   string
-	localDir    string
 	markers     []string
 	remote      bool
 }
 
 // Run performs one library check.
 func Run(ctx context.Context, req Request) (Report, error) {
-	keywords := parseKeywords(req.Capability)
-	if len(keywords) == 0 {
-		return Report{}, InvalidQuery("--capability requires at least one keyword", nil)
-	}
 	lang := strings.ToLower(strings.TrimSpace(req.Lang))
 	if !slices.Contains(Languages(), lang) {
 		return Report{}, InvalidQuery(fmt.Sprintf("--lang %q is not one of %s", req.Lang, strings.Join(Languages(), ", ")), nil)
+	}
+	keywords := parseKeywords(req.Capability, lang)
+	if len(keywords) == 0 {
+		return Report{}, InvalidQuery("--capability requires at least one keyword", nil)
 	}
 	orgs, err := parseOrgs(req.Orgs)
 	if err != nil {
@@ -109,16 +131,19 @@ func Run(ctx context.Context, req Request) (Report, error) {
 		}
 	}
 
-	repos := map[string]*repo{}
-	if err := scanLocal(ctx, root, repos); err != nil {
+	repos := map[repoKey]*repo{}
+	scannedLocal, err := scanLocal(ctx, root, repos)
+	if err != nil {
 		return Report{}, err
 	}
+	byOrg := []OrgScanCount{}
 	if !req.Offline {
 		lister := req.Lister
 		if lister == nil {
 			lister = ghLister{}
 		}
-		if err := scanRemote(ctx, lister, orgs, repos); err != nil {
+		byOrg, err = scanRemote(ctx, lister, orgs, repos)
+		if err != nil {
 			return Report{}, err
 		}
 	}
@@ -130,8 +155,14 @@ func Run(ctx context.Context, req Request) (Report, error) {
 		Offline:    req.Offline,
 		Orgs:       orgs,
 		WSRoot:     root,
-		Verdict:    VerdictBuildNew,
-		Matches:    matchRepos(repos, keywords, lang),
+
+		ScannedLocal: scannedLocal,
+		ScannedByOrg: byOrg,
+		Verdict:      VerdictBuildNew,
+		Matches:      matchRepos(repos, keywords, lang),
+	}
+	for _, c := range byOrg {
+		report.ScannedRemote += c.Count
 	}
 	if len(report.Matches) > 0 {
 		report.Verdict = VerdictReviewAndExtend
@@ -146,20 +177,38 @@ func words(s string) []string {
 	})
 }
 
-// parseKeywords splits a capability query and adds the singular of plural words.
-func parseKeywords(capability string) []string {
-	out := []string{}
+// singular strips a plural "s". It is applied to query keywords and candidate
+// words alike, so both forms of a word match the same repositories.
+func singular(w string) string {
+	if len(w) <= 3 || !strings.HasSuffix(w, "s") {
+		return w
+	}
+	for _, keep := range []string{"ss", "us", "is"} {
+		if strings.HasSuffix(w, keep) {
+			return w
+		}
+	}
+	return strings.TrimSuffix(w, "s")
+}
+
+// parseKeywords splits a capability query into unique singular keywords. Words
+// naming the requested language are dropped unless nothing else remains.
+func parseKeywords(capability, lang string) []string {
+	all, capable := []string{}, []string{}
 	for _, w := range words(capability) {
 		if stopWords[w] {
 			continue
 		}
-		if len(w) > 3 && strings.HasSuffix(w, "s") && !strings.HasSuffix(w, "ss") {
-			out = append(out, strings.TrimSuffix(w, "s"))
+		all = append(all, singular(w))
+		if !slices.Contains(langWords[lang], w) {
+			capable = append(capable, singular(w))
 		}
-		out = append(out, w)
 	}
-	slices.Sort(out)
-	return slices.Compact(out)
+	if len(capable) == 0 {
+		capable = all
+	}
+	slices.Sort(capable)
+	return slices.Compact(capable)
 }
 
 func parseOrgs(in []string) ([]string, error) {
@@ -169,7 +218,7 @@ func parseOrgs(in []string) ([]string, error) {
 	out := []string{}
 	for _, org := range in {
 		org = strings.TrimSpace(org)
-		if org == "" || slices.Contains(out, org) {
+		if org == "" || slices.ContainsFunc(out, func(o string) bool { return strings.EqualFold(o, org) }) {
 			continue
 		}
 		if !orgPattern.MatchString(org) {
@@ -197,23 +246,24 @@ func resolveRoot(root string) (string, error) {
 	return filepath.Clean(root), nil
 }
 
-// scanLocal adds every repository directory found under root. Absent group
-// directories are skipped.
-func scanLocal(ctx context.Context, root string, repos map[string]*repo) error {
+// scanLocal adds every repository directory found under root and returns how
+// many it examined. Absent group directories are skipped.
+func scanLocal(ctx context.Context, root string, repos map[repoKey]*repo) (int, error) {
+	scanned := 0
 	for _, group := range localDirs {
-		entries, err := os.ReadDir(filepath.Join(root, group))
+		entries, err := os.ReadDir(filepath.Join(root, group.dir))
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		if err != nil {
-			return fmt.Errorf("scan workspace %s: %w", group, err)
+			return 0, fmt.Errorf("scan workspace %s: %w", group.dir, err)
 		}
 		for _, entry := range entries {
 			if err := ctx.Err(); err != nil {
-				return fmt.Errorf("scan workspace: %w", err)
+				return 0, fmt.Errorf("scan workspace: %w", err)
 			}
 			name := entry.Name()
-			dir := filepath.Join(root, group, name)
+			dir := filepath.Join(root, group.dir, name)
 			if strings.HasPrefix(name, ".") {
 				continue
 			}
@@ -221,20 +271,21 @@ func scanLocal(ctx context.Context, root string, repos map[string]*repo) error {
 			if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 				continue
 			}
-			key := strings.ToLower(name)
+			scanned++
+			key := keyFor(group.org, name)
 			if _, ok := repos[key]; ok {
 				continue
 			}
 			repos[key] = &repo{
 				name:        name,
+				org:         group.org,
 				description: readmeSummary(filepath.Join(dir, "README.md")),
-				localPath:   group + "/" + name,
-				localDir:    group,
+				localPath:   group.dir + "/" + name,
 				markers:     markerLangs(dir),
 			}
 		}
 	}
-	return nil
+	return scanned, nil
 }
 
 func markerLangs(dir string) []string {
@@ -281,21 +332,23 @@ func readmeSummary(path string) string {
 	return strings.Join(para, " ")
 }
 
-func scanRemote(ctx context.Context, lister RepoLister, orgs []string, repos map[string]*repo) error {
+func scanRemote(ctx context.Context, lister RepoLister, orgs []string, repos map[repoKey]*repo) ([]OrgScanCount, error) {
+	counts := make([]OrgScanCount, 0, len(orgs))
 	for _, org := range orgs {
 		if err := ctx.Err(); err != nil {
-			return remoteUnavailable("remote scan cancelled", err)
+			return nil, remoteUnavailable("remote scan cancelled", err)
 		}
 		listed, err := lister.ListOrgRepos(ctx, org)
 		if err != nil {
 			var coded CodedError
 			if errors.As(err, &coded) {
-				return err
+				return nil, err
 			}
-			return remoteUnavailable(fmt.Sprintf("cannot list %s (use --offline for a local-only check)", org), err)
+			return nil, remoteUnavailable(fmt.Sprintf("cannot list %s (use --offline for a local-only check)", org), err)
 		}
+		counts = append(counts, OrgScanCount{Org: org, Count: len(listed)})
 		for _, r := range listed {
-			key := strings.ToLower(r.Name)
+			key := keyFor(org, r.Name)
 			known, ok := repos[key]
 			if !ok {
 				known = &repo{name: r.Name}
@@ -314,7 +367,7 @@ func scanRemote(ctx context.Context, lister RepoLister, orgs []string, repos map
 			}
 		}
 	}
-	return nil
+	return counts, nil
 }
 
 // suffixLang returns the language named by a repository suffix and the name
@@ -356,12 +409,7 @@ func languages(r *repo) []string {
 // languageNeutral reports whether a repository is a workspace or sandbox
 // environment, which serves any language when none can be inferred.
 func languageNeutral(r *repo) bool {
-	for _, group := range []string{r.org, r.localDir} {
-		if group == "ws-workspaces" || group == "ws-sandboxes" {
-			return true
-		}
-	}
-	return false
+	return strings.EqualFold(r.org, "ws-workspaces") || strings.EqualFold(r.org, "ws-sandboxes")
 }
 
 func matchedKeywords(r *repo, keywords []string) []string {
@@ -371,7 +419,7 @@ func matchedKeywords(r *repo, keywords []string) []string {
 
 	known := map[string]bool{}
 	for _, w := range words(base + " " + strings.Join(r.topics, " ") + " " + r.description) {
-		known[w] = true
+		known[singular(w)] = true
 	}
 	out := []string{}
 	for _, kw := range keywords {
@@ -382,8 +430,8 @@ func matchedKeywords(r *repo, keywords []string) []string {
 	return out
 }
 
-// matchRepos returns matches ordered by matched keyword count, then name.
-func matchRepos(repos map[string]*repo, keywords []string, lang string) []Match {
+// matchRepos returns matches ordered by matched keyword count, name, then org.
+func matchRepos(repos map[repoKey]*repo, keywords []string, lang string) []Match {
 	out := []Match{}
 	for _, r := range repos {
 		langs := languages(r)
@@ -416,7 +464,7 @@ func matchRepos(repos map[string]*repo, keywords []string, lang string) []Match 
 		if d := len(b.MatchedKeywords) - len(a.MatchedKeywords); d != 0 {
 			return d
 		}
-		return strings.Compare(a.Name, b.Name)
+		return cmp.Or(strings.Compare(a.Name, b.Name), strings.Compare(a.Org, b.Org))
 	})
 	return out
 }
@@ -442,8 +490,14 @@ func FormatText(report Report) string {
 	}
 	fmt.Fprintf(&b, "VERDICT: %s\n", report.Verdict)
 	fmt.Fprintf(&b, "QUERY: keywords=%s lang=%s scope=%s\n", strings.Join(report.Keywords, ","), report.Lang, scope)
+	writeScanned(&b, report)
 	for _, m := range report.Matches {
-		fmt.Fprintf(&b, "MATCH: %s [%s] source=%s", m.Name, strings.Join(m.Languages, ","), m.Source)
+		name := m.Name
+		if m.Org != "" {
+			name = m.Org + "/" + m.Name
+		}
+		fmt.Fprintf(&b, "MATCH: %s [%s] source=%s matched=%s",
+			name, strings.Join(m.Languages, ","), m.Source, strings.Join(m.MatchedKeywords, ","))
 		if m.URL != "" {
 			fmt.Fprintf(&b, " url=%s", m.URL)
 		}
@@ -461,6 +515,19 @@ func FormatText(report Report) string {
 		fmt.Fprintf(&b, "RULE: %s\n", report.Rule)
 	}
 	return b.String()
+}
+
+func writeScanned(b *strings.Builder, report Report) {
+	fmt.Fprintf(b, "SCANNED: local=%d remote=%d", report.ScannedLocal, report.ScannedRemote)
+	if report.Offline {
+		b.WriteString(" (offline)\n")
+		return
+	}
+	counts := make([]string, 0, len(report.ScannedByOrg))
+	for _, c := range report.ScannedByOrg {
+		counts = append(counts, fmt.Sprintf("%s=%d", c.Org, c.Count))
+	}
+	fmt.Fprintf(b, " (%s)\n", strings.Join(counts, ", "))
 }
 
 // FormatJSON renders a report as indented snake_case JSON with a trailing newline.
