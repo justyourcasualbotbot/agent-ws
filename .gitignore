@@ -1,0 +1,23 @@
+# Build & local runtime outputs
+build/
+tmp/
+.agent-ws/
+
+# Go workspaces
+go.work
+go.work.sum
+
+# Frontend / UI outputs & test artifacts
+ui/dist/
+ui/node_modules/
+ui/.vite/
+ui/playwright-report/
+ui/test-results/
+
+# Secrets, certificates, logs, OS metadata
+.env*
+*.pem
+*.key
+*.crt
+*.log
+.DS_Store

@@ -1,0 +1,35 @@
+# agent-ws — Worklog (Doc 7)
+
+Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-ws`). Every completed task, stage gate, Gate 3.5 external review decision (including AI Studio thread state), and Gate 4A/4B sign-off appends one `---`-separated entry below.
+
+---
+## [2026-12-25] Planning Bootstrap (Docs 1–6) — Planning Complete
+- **Actor:** Main Agent / Lead
+- **Outcome:** SIGNED OFF
+- **Summary:**
+  - Staged and verified byte-for-byte parity of Doc 1 (`docs/base_tech_spec.md`, `docs/go_tech_spec.md`, `docs/typescript_tech_spec.md`, `docs/system_architecture_spec.md`, `docs/web_ui_tech_spec.md`, `docs/spec_selection.md`, `docs/services.md`).
+  - Reserved persistent `portmap` ports on host (`agent-ws-daemon` → `127.0.0.1:20000`, `agent-ws-dev-ui` → `127.0.0.1:20001`).
+  - Lead accepted Doc 2 (`docs/project_understanding.md`), Doc 3 (`docs/testing_spec.md`), Doc 4 (`docs/git_workflow.md`), Doc 5 (`docs/project_plan.md`), and Doc 6 (`docs/agent_workflow.md`).
+  - Initialized Doc 7 (`docs/worklog.md`).
+- **Gates / Checks:** Planning gate complete (Docs 1–6 accepted; zero implementation code written yet). AI Studio thread tracker: none opened yet.
+- **Artifacts:** `docs/spec_selection.md`, `docs/services.md`, `docs/project_understanding.md`, `docs/testing_spec.md`, `docs/git_workflow.md`, `docs/project_plan.md`, `docs/agent_workflow.md`, `docs/worklog.md`
+
+---
+## [2026-12-25] Task 0.1.1 — Go Module, Linter, Portmap Wrapper & Entry Stubs
+- **Actor:** Task Sub-Agent (`0.1.1`) / Main Agent (audit)
+- **Outcome:** PASS
+- **Summary:**
+  - Installed host Go `go1.27.5` and `golangci-lint` `v2.16.0` (SHA-256 verified) under `~/.local/go` and `~/.local/bin`; verified empty GitHub remotes `justyourcasualbotbot/agent-ws` and `ws-base-libs/ws-error-go`.
+  - Created `.gitignore`, root `deps.json` (`native_manifests` only), `go.mod`/`go.sum` (`go 1.27.0`, `toolchain go1.27.5`, `cobra v1.10.2`), `.golangci.yml` (v2 schema with `depguard` `list-mode: lax` rules), `scripts/portmap.sh` (via `~/.ops-toolkit/portmap/install.sh --into scripts/portmap.sh`), cycle-free `internal/userapi/` + `internal/userapi/internal/app/`, and `cmd/ws` + `cmd/ws-libcheck` stubs.
+- **Gates / Checks:** Gate 1–2 PASS (`gofmt`, `go vet`, `golangci-lint config verify` + `run` `0 issues`, `CGO_ENABLED=0 go build -mod=readonly` for `ws` & `ws-libcheck`, `--version`/`--help`, `CGO_ENABLED=1 go test -race -timeout 60s ./cmd/... ./internal/...`).
+- **Artifacts:** `tmp/handoff/0.1.1.md`
+
+---
+## [2026-12-25] Task 0.1.2 — Dockerized UI Toolchain & React/Vite/TS/Biome/Vitest Scaffold
+- **Actor:** Task Sub-Agent (`0.1.2`) / Main Agent (audit)
+- **Outcome:** PASS
+- **Summary:**
+  - Built `docker/ui.Dockerfile` (`agent-ws-ui:dev`: Node `24.24.0`, pnpm `12.30.1`, git, Playwright `1.66.1` Chromium in `/ms-playwright`, arbitrary-UID safe with `PNPM_CONFIG_STORE_DIR=/pnpm-store`).
+  - Scaffolded strict-ESM `ui/` (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` `allowBuilds` for `ws-error-typescript@6125847da2e3b09c8d0ee5c4a945d7641cc53d9d`, `tsconfig.json`, `biome.json` with `tailwindDirectives: true` & 3 `noRestrictedImports` layer rules, `vite.config.ts` on port `20001` with `base: './'`, `vitest.config.ts`, `playwright.config.ts`, minimal React entry & `tests/smoke.test.ts`).
+- **Gates / Checks:** Gate 1–2 PASS inside Docker as host UID (`pnpm install --frozen-lockfile` warm & cold stores, `pnpm lint` 0 errors/warnings + negative/positive Biome layer checks, `pnpm build` `ui/dist/` 223,692 B / ~70 kB gzipped, `pnpm test:unit` 2/2 in 774ms, Playwright Chromium non-root launch, zero root-owned files).
+- **Artifacts:** `tmp/handoff/0.1.2.md`
