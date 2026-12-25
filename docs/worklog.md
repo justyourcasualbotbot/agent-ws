@@ -33,3 +33,14 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - Scaffolded strict-ESM `ui/` (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` `allowBuilds` for `ws-error-typescript@6125847da2e3b09c8d0ee5c4a945d7641cc53d9d`, `tsconfig.json`, `biome.json` with `tailwindDirectives: true` & 3 `noRestrictedImports` layer rules, `vite.config.ts` on port `20001` with `base: './'`, `vitest.config.ts`, `playwright.config.ts`, minimal React entry & `tests/smoke.test.ts`).
 - **Gates / Checks:** Gate 1–2 PASS inside Docker as host UID (`pnpm install --frozen-lockfile` warm & cold stores, `pnpm lint` 0 errors/warnings + negative/positive Biome layer checks, `pnpm build` `ui/dist/` 223,692 B / ~70 kB gzipped, `pnpm test:unit` 2/2 in 774ms, Playwright Chromium non-root launch, zero root-owned files).
 - **Artifacts:** `tmp/handoff/0.1.2.md`
+
+---
+## [2026-12-25] Task 0.1.3 — Canonical Scripts, CI Workflow, Portmap Test, Setup Docs & Gate 4 Checklist
+- **Actor:** Task Sub-Agent (`0.1.3`)
+- **Outcome:** PASS
+- **Summary:**
+  - Added `ui/embed.go` (`package ui`, `//go:embed all:dist`, `var DistFS embed.FS`) so Go builds cleanly embed `ui/dist/`.
+  - Authored all 14 executable canonical scripts (`scripts/build_go.sh`, `scripts/build_ui.sh`, `scripts/build.sh`, `scripts/lint_go.sh`, `scripts/lint_ui.sh`, `scripts/lint.sh`, `scripts/format_go.sh`, `scripts/format_ui.sh`, `scripts/test_go.sh`, `scripts/test_ui.sh`, `scripts/test.sh`, `scripts/test_e2e.sh`, `scripts/dev_go.sh`, `scripts/dev_ui.sh`) using repo-relative paths, shared `GOMODCACHE` and pnpm caches, host-UID Docker execution, automatic `ui/dist/` and `agent-ws-ui:dev` bootstrapping, and `portmap` claim/release traps on `127.0.0.1:20000` (`agent-ws-daemon`) and `127.0.0.1:20001` (`agent-ws-dev-ui`).
+  - Added `.github/workflows/ci.yml` (Fast Gate on every push/PR; Deep Gate `test_e2e.sh` on PR to `main` and `workflow_dispatch`), `tests/portmap_wrapper_test.go` (isolated `PORTMAP_HOME` claim/collision/release + `ui.DistFS` verification), `README.md`, `docs/dev/setup.md`, and `tests/stage_0_1_user_test.md` (cold-reader walkthrough & ergonomics checklist with zero Gate 1–3 redundancy).
+- **Gates / Checks:** Gate 1–2 PASS (`./scripts/lint.sh`, `./scripts/build.sh`, `./scripts/test.sh`, `./scripts/test_e2e.sh`, fresh-clone `ui/dist/` auto-build, `dev_go.sh`/`dev_ui.sh` portmap claim & release, zero root-owned files, zero hardcoded host paths).
+- **Artifacts:** `tmp/handoff/0.1.3.md`

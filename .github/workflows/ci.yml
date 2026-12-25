@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WS_ROOT: ${{ github.workspace }}/.ws-cache-root
+  GOLANGCI_LINT_VERSION: v2.16.0
+
+jobs:
+  fast-gate:
+    name: Fast Gate (Lint, Build, Unit Tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Restore Go and pnpm caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.WS_ROOT }}/ws-cache/go/mod
+            ${{ env.WS_ROOT }}/ws-cache/pnpm
+          key: ws-cache-${{ runner.os }}-${{ hashFiles('go.sum', 'ui/pnpm-lock.yaml') }}
+          restore-keys: |
+            ws-cache-${{ runner.os }}-
+
+      - name: Install golangci-lint
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh \
+            | sh -s -- -b "$HOME/.local/bin" "${GOLANGCI_LINT_VERSION}"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Lint (UI + Go)
+        run: ./scripts/lint.sh
+
+      - name: Build (UI + Go)
+        run: ./scripts/build.sh
+
+      - name: Test (Go + UI)
+        run: ./scripts/test.sh
+
+  deep-gate:
+    name: Deep Gate (E2E Smoke)
+    runs-on: ubuntu-latest
+    needs: fast-gate
+    if: (github.event_name == 'pull_request' && github.base_ref == 'main') || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Restore Go and pnpm caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.WS_ROOT }}/ws-cache/go/mod
+            ${{ env.WS_ROOT }}/ws-cache/pnpm
+          key: ws-cache-${{ runner.os }}-${{ hashFiles('go.sum', 'ui/pnpm-lock.yaml') }}
+          restore-keys: |
+            ws-cache-${{ runner.os }}-
+
+      - name: Run E2E Smoke Suite
+        run: ./scripts/test_e2e.sh
