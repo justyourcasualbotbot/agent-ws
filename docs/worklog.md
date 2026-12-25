@@ -91,3 +91,15 @@ Append-only, factual execution log for `agent-ws` (`justyourcasualbotbot/agent-w
   - All 7 `docker run` sites cap `--memory`/`--memory-swap` at `${WS_MEMORY_LIMIT:-4g}`; `docker build` uses `--resource memory=` (fallback `--memory`, else none). Build steps are capped on memory only, not swap.
 - **Gates / Checks:** under `memguard`: `lint.sh`, `build.sh`, `test.sh`, `test_e2e.sh` PASS; live `dev_ui.sh` 200 / SIGTERM 143 / port released.
 - **Artifacts:** `tmp/handoff/0.1.3-memguard.md` (uncommitted)
+
+---
+## [2026-12-25] Stage 0.1 / Phase 0 — Fresh Gate 4A, Lead Gate 4B Sign-Off & Library Lifecycle Review
+- **Actor:** Gate 4A Tester (`gemini-4-neon`, `high`) / Main Agent / Lead
+- **Outcome:** SIGNED OFF (Phase 0 Closed)
+- **Summary:**
+  - Verified all Stage `0.1` Gates 1–3 under `memguard --need 4G` on `dev@4316b92`; GitHub Actions warm-cache CI run `5175721` on `origin/dev@4316b92` PASSED (`2m40s`).
+  - Fresh Gate 4A pass on `dev@4316b92` (`tmp/handoff/gate4_stage_0_1.md`) returned `PASS` (0 findings across new `Prerequisites & Setup` block + 15/15 checks; confirmed `NetworkMode=host`, `Memory=4294967296`, `MemorySwap=4294967296`, `VITE_HOST=127.0.0.1`, clean `SIGTERM` release, zero Gate 1–3 re-runs, clean `git status`).
+  - **Phase 0 Library Lifecycle Review:** `ws-error-typescript` (`v0.1.0`) is reused cleanly via `ui/package.json` + `ui/pnpm-lock.yaml`; zero project-local modules are promotion candidates yet (`ws-base-libs/ws-error-go` `v0.1.0` starts next in Stage `1.1`).
+  - **Lead Gate 4B Sign-Off:** Lead explicitly signed off Stage `0.1` / Phase 0 on 2026-12-25 ("Looks good. You can sign it off and continue").
+- **Gates / Checks:** Gates 1–3 PASS (`memguard --need 4G`); GitHub CI `5175721` PASS; Gate 3.5 Skipped (Phase 0 scaffold); Gate 4A PASS (`dev@4316b92`); Gate 4B SIGNED OFF.
+- **Artifacts:** `tmp/handoff/gate4_stage_0_1.md`, `dev@4316b92`, Phase 0 `dev -> main` PR pending merge + `phase/0` tag
